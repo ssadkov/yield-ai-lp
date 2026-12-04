@@ -130,7 +130,7 @@ export function feesOwed(p: LoadedPosition): { a: bigint; b: bigint; live: boole
   return { a: p.position.feeOwedA, b: p.position.feeOwedB, live: false };
 }
 
-export async function viewPositions(deps: Deps, owner: string, loaded: LoadedPosition[], nearEdgeThreshold = ALERT_DEFAULTS.nearEdgeThreshold) {
+export async function viewPositions(deps: Deps, owner: string, loaded: LoadedPosition[], nearEdgeThreshold: number = ALERT_DEFAULTS.nearEdgeThreshold) {
   const sources: Source[] = [{ kind: "onchain", label: "Wallet position NFTs, Whirlpool positions and pools", ref: owner, asOf: deps.now().toISOString() }];
   if (loaded.length === 0) return { positions: [] as PositionView[], sources };
   const mintList = Array.from(new Set(loaded.flatMap((p) => [p.whirlpool.data.tokenMintA, p.whirlpool.data.tokenMintB])));

@@ -62,3 +62,14 @@ issues, next.
 - Open: no live check of `/tx/*` against a wallet (needs a device). Balance check before open is
   not implemented (the wallet/simulation will reject an underfunded tx).
 - Next: M4 app.
+
+## 2026-12-05 22:40 UTC — M5 alerts (server)
+
+- Storage interface + memory/JSON adapter + Upstash REST adapter; `POST /alerts/subscribe`,
+  `/alerts/unsubscribe`; `GET /cron/check-alerts` (Bearer `CRON_SECRET`, constant-time compare,
+  503 when unset); pure `evaluateAlerts` (near-edge, out/back-in-range, peg, vol spike, fee drop,
+  cooldown, quiet hours); Expo Push API sender with deep links
+  `yieldailp://position/{mint}?action=rebalance`; `server/vercel.json` cron (config only).
+- Verified: tsc clean; server 50 tests pass (incl. cron over the recorded mainnet wallet with a
+  mocked Expo endpoint). Not verified: real push delivery (needs a device token).
+- Next: M4 app (deps installed in app/).

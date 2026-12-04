@@ -85,14 +85,14 @@ assume BTC or a particular pool (cbBTC/USDC is only the default/demo).
 
 ## M5 — Alerts
 
-- [ ] Storage interface + memory/JSON adapter + Upstash Redis REST adapter (env-gated).
+- [x] Storage interface + memory/JSON adapter + Upstash Redis REST adapter (env-gated).
 - [ ] Subscribe/unsubscribe endpoints; app registers an Expo push token (`expo-notifications`)
       and lets the user set thresholds.
-- [ ] Cron endpoint: evaluate near-edge, out-of-range, back-in-range, peg deviation for mapped
+- [x] Cron endpoint: evaluate near-edge, out-of-range, back-in-range, peg deviation for mapped
       tokens (> 0.5 % default), volatility spike, fee APR drop (CoinGecko volume h6 vs h24);
       cooldown/dedup per (position, type);
       send via Expo Push API; tests with fixtures.
-- [ ] `vercel.json` cron (every 5 min) — config only, do not deploy.
+- [x] `vercel.json` cron (every 5 min) — config only, do not deploy.
 - [ ] Notification tap → deep link → Position detail with the rebalance sheet open.
 
 ## M5b — AI assistant (SPEC §9; reuse github.com/ssadkov/yield-ai-agent)

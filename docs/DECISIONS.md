@@ -75,3 +75,13 @@ One entry per decision: date, decision, why, how to revert. Owner decisions are 
 - 2026-12-05 — **Core uses extensionless relative imports** so Next.js (Turbopack) can transpile
   the workspace package; `moduleResolution: Bundler` allows it.
 - 2026-12-05 — **Telemetry off**: server scripts set `NEXT_TELEMETRY_DISABLED=1` (CLAUDE.md rule 5).
+- 2026-12-05 — **Alerts server side.** Subscriptions are keyed by (owner, Expo push token);
+  unsubscribe needs the same push token, which only that device knows. Subscribing does not
+  prove wallet ownership — it only reveals public on-chain position data to the subscriber's own
+  device; a signMessage proof can be added with the AI-credits sign-in. Out-of-range /
+  back-in-range fire on status transitions; near-edge, volatility spike (last-24 h σ ≥ 2× the
+  30-day σ, CoinGecko hourly), fee-volume drop (h6×4/h24 < 0.5) and peg (> 0.5 %) on a
+  60-minute cooldown per (subject, kind). Quiet hours suppress everything except out-of-range.
+  `vercel.json` schedules the cron every 5 min — note that Vercel Hobby only allows daily crons;
+  a 5-minute schedule needs Vercel Pro or an external scheduler calling the endpoint with the
+  bearer secret. Not deployed.
