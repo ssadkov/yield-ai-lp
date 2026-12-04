@@ -70,6 +70,12 @@ export default function PositionDetail() {
   const [width, setWidth] = useState(0)
   const q = useQuery({ queryKey: ['positions', owner], queryFn: () => api.positions(owner!), enabled: !!owner })
   const p = q.data?.positions.find((x) => x.positionMint === mint)
+  const ins = useQuery({
+    queryKey: ['insight', owner, mint],
+    queryFn: () => api.insight(owner!, mint),
+    enabled: !!owner && !!p,
+    staleTime: 60_000,
+  })
 
   if (!owner) return <Empty text="Connect your wallet on the home screen to manage this position." />
   if (q.isLoading) return <Loading label="Reading the position on-chain…" />
@@ -97,6 +103,30 @@ export default function PositionDetail() {
         <KV k="Range" v={`${price(p.lowerPrice)} – ${price(p.upperPrice)} ${p.tokenB.symbol}`} />
         <CoinGeckoAttribution attribution={q.data?.attribution} />
       </Card>
+
+      {ins.data ? (
+        <Card>
+          <Text style={s.h2}>Why did it move?</Text>
+          <Text style={s.text}>{ins.data.moved.text ?? 'No CoinGecko price change available.'}</Text>
+          {ins.data.health ? (
+            <>
+              <Text style={s.h2}>Last 24 hours</Text>
+              <KV
+                k="In range"
+                v={`${ins.data.health.inRangeHours}/${ins.data.health.hours} h`}
+                hint={pct(ins.data.health.inRangeShare * 100, 0)}
+              />
+              <KV
+                k="Fees earned (estimate)"
+                v={usd(ins.data.health.feesEst24hUsd)}
+                hint={`vs ${usd(ins.data.health.projection24hUsd)} if always in range`}
+              />
+              <Text style={s.small}>{ins.data.health.method}</Text>
+            </>
+          ) : null}
+          <CoinGeckoAttribution attribution={ins.data.attribution} />
+        </Card>
+      ) : null}
 
       <View style={{ gap: 8 }}>
         <Button
