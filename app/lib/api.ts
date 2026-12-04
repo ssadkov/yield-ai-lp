@@ -67,6 +67,20 @@ export function createApi(base: string = AppConfig.apiBase, fetchFn: FetchFn = (
     txClose: (body: { owner: string; positionMint: string; slippageBps?: number }) =>
       post<TxResponse>('/api/v1/tx/close', body),
     txRebalance: (body: Record<string, unknown>) => post<TxResponse>('/api/v1/tx/rebalance', body),
+    insight: (owner: string, positionMint: string) =>
+      call<
+        {
+          moved: { text: string | null; largeTrades: Array<{ time: string; kind: string; volumeUsd: number }> }
+          health: null | {
+            hours: number
+            inRangeHours: number
+            inRangeShare: number
+            feesEst24hUsd: number
+            projection24hUsd: number
+            method: string
+          }
+        } & import('./types').Meta
+      >(`/api/v1/positions/${positionMint}/insight?owner=${owner}`),
     seeker: (owner: string) =>
       call<
         {

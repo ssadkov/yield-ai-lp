@@ -122,9 +122,9 @@ assume BTC or a particular pool (cbBTC/USDC is only the default/demo).
 
 - [ ] Extend the peg map (LSTs vs SOL, more stablecoins) and fixtures for SOL/USDC and a
       long-tail pair, with tests that the whole flow works for a non-BTC pool.
-- [ ] "Why did it move?" line on the position screen: CoinGecko price change 1h/24h for BTC vs
+- [x] "Why did it move?" line on the position screen: CoinGecko price change 1h/24h for BTC vs
       the pool, recent large trades on the pool.
-- [ ] Hourly "range health" card: % of last 24 h in range, fees earned estimate vs projection.
+- [x] Hourly "range health" card: % of last 24 h in range, fees earned estimate vs projection.
 - [~] Seeker extras: detect Seeker Genesis Token holding and show a badge; SKR price card.
 - [ ] dApp Store readiness checklist (`docs/DAPP_STORE.md`): icons, screenshots list, release
       signing notes, privacy text.
