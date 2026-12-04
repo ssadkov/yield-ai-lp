@@ -118,3 +118,38 @@ issues, next.
   vs CoinGecko gap > 2 % → warning in pool overview and plan risk lines); per-IP rate limit on
   /plan, /tx/*, /ai/chat; seeded /plan fuzz test (never 500).
 - Verified: core 49, server 69, app tsc clean. [~] SGT detection not tried on a real SGT wallet.
+
+## 2026-12-05 23:45 UTC — Session end: state, what is unverified, where to resume
+
+**Pushing:** every commit pushed to `night/2026-12-05`; draft PR #1 updated.
+
+**Works end to end here (typecheck + tests, fixtures and a recorded read-only mainnet RPC):**
+- core 49 tests, server 72 tests (+2 skipped manual recorders), app 57 tests; root
+  `npm run typecheck && npm test` green; `next build` OK (22 routes); `expo export --platform
+  android` OK (bundle has no CoinGecko key header/URL).
+- Live smoke (keyless CoinGecko + public mainnet RPC): `/pools/{cbBTC/USDC}` and `/plan` returned
+  real data.
+- Pool finder → pool (guard, safety, chart) → plan (σ, range, fees, days, backtest, IL, risk) →
+  tx build (claim/close/open incl. single-token swap/rebalance, Yield AI fee per SPEC §8) →
+  phone-side check (signers, programs, fee cap, **every writable Orca account verified against
+  on-chain owners**) → journal → send; positions with insight; alerts cron + Expo push; AI
+  assistant (sign-in, proxy, allowance, fee credits, tools); Seeker Genesis Token badge + SKR.
+
+**Unverified [~] and why:** APK build (no Android SDK/EAS here); MWA connect / signTransactions /
+signMessages on a device; push token + delivery + tap; any mainnet send (never signed or sent from
+this session); real AI provider (no key; E2EE off and labelled); CoinGecko Analyst-only endpoints
+live (no `COINGECKO_API_KEY` in this environment); SGT on a real holder wallet.
+
+**Next 3 steps for the owner:**
+1. Server env (Vercel or similar): `COINGECKO_PLAN=pro` + `COINGECKO_API_KEY` (Analyst),
+   `FEE_RECIPIENT` (create its cbBTC/USDC ATAs, or the fee is skipped), `CRON_SECRET`,
+   `SESSION_SECRET` (32+ chars), `AI_BASE_URL`/`AI_API_KEY`/`AI_MODEL`, optionally Upstash. Deploy
+   `server/` (5-min cron needs Vercel Pro or an external scheduler).
+2. Build the APK with EAS (`eas build -p android --profile production`) with
+   `EXPO_PUBLIC_API_BASE`, `EXPO_PUBLIC_FEE_RECIPIENT` (same as server), `EXPO_PUBLIC_FEE_BPS_MAX=1000`,
+   and the EAS project id for push; follow `docs/DAPP_STORE.md` for signing.
+3. On a Seeker: connect, plan $10–20 on cbBTC/USDC, open, claim, rebalance from a push, ask the
+   assistant — following `docs/DEMO.md`; record the demo; add screenshots to the README.
+
+**Resume here (agent):** remaining polish — real app icons/splash, E2EE once attestation can be
+verified in RN, a balance check before `/tx/open`, an app-side fuzz of the review flow.
