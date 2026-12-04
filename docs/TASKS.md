@@ -125,7 +125,7 @@ assume BTC or a particular pool (cbBTC/USDC is only the default/demo).
 - [ ] "Why did it move?" line on the position screen: CoinGecko price change 1h/24h for BTC vs
       the pool, recent large trades on the pool.
 - [ ] Hourly "range health" card: % of last 24 h in range, fees earned estimate vs projection.
-- [ ] Seeker extras: detect Seeker Genesis Token holding and show a badge; SKR price card.
+- [~] Seeker extras: detect Seeker Genesis Token holding and show a badge; SKR price card.
 - [ ] dApp Store readiness checklist (`docs/DAPP_STORE.md`): icons, screenshots list, release
       signing notes, privacy text.
 - [ ] Hardening: input fuzzing on `/plan`, RPC failure paths, stale-price guards, rate-limit

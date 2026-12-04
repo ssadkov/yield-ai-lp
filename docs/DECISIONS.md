@@ -98,3 +98,10 @@ One entry per decision: date, decision, why, how to revert. Owner decisions are 
   `reset-project` script and its tests are kept but excluded (they assume an unmodified template
   and would wipe the app). Rebalance width is chosen on the phone, ticks are snapped on the server
   (`widthPct` in `/tx/rebalance`).
+- 2026-12-05 — **Seeker extras.** SGT detection re-implements the check of the official
+  `@solana-mobile/skr-genesis-token` 1.0.1 (Apache-2.0): Token-2022 mint with a TokenGroupMember
+  extension in group `GT22s89nU4iWFkNXj1Bw6uYhJJWDRPpShHt4Bk8f99Te` and a MetadataPointer to the
+  same address (address from docs.solanamobile.com). No real SGT mint was captured, so tests use
+  synthetic bytes plus a real non-SGT Token-2022 mint. SKR mint `SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3`
+  (docs.solanamobile.com; owner and 6 decimals checked on-chain). Shown as a badge + SKR price
+  (CoinGecko onchain token price) on Home.

@@ -49,6 +49,12 @@ export default function Home() {
   const [busy, setBusy] = useState(false)
   const [walletError, setWalletError] = useState<unknown>(null)
 
+  const seeker = useQuery({
+    queryKey: ['seeker', wallet.account?.address],
+    queryFn: () => api.seeker(wallet.account!.address),
+    enabled: !!wallet.account,
+    staleTime: 10 * 60_000,
+  })
   const finder = useQuery({
     queryKey: ['pools', tab, submitted, sort],
     queryFn: () => (tab === 'trending' && !submitted ? api.trending() : api.findPools(submitted || undefined, sort)),
@@ -96,6 +102,21 @@ export default function Home() {
         )}
         {walletError ? <ErrorBox error={walletError} /> : null}
       </Card>
+
+      {seeker.data ? (
+        <Card>
+          <View style={s.row}>
+            <Text style={s.h2}>{seeker.data.genesisToken.holds ? 'Seeker Genesis Token ✓' : 'Seeker'}</Text>
+            <Text style={s.muted}>SKR {seeker.data.skr.priceUsd ? usd(seeker.data.skr.priceUsd, 4) : '—'}</Text>
+          </View>
+          <Text style={s.small}>
+            {seeker.data.genesisToken.holds
+              ? `Verified on-chain: member #${seeker.data.genesisToken.memberNumber} of the Seeker Genesis Token group.`
+              : 'No Seeker Genesis Token in this wallet.'}{' '}
+            SKR price by CoinGecko.
+          </Text>
+        </Card>
+      ) : null}
 
       <Card>
         <Text style={s.h2}>Find an Orca pool</Text>

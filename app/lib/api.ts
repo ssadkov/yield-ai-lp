@@ -67,6 +67,13 @@ export function createApi(base: string = AppConfig.apiBase, fetchFn: FetchFn = (
     txClose: (body: { owner: string; positionMint: string; slippageBps?: number }) =>
       post<TxResponse>('/api/v1/tx/close', body),
     txRebalance: (body: Record<string, unknown>) => post<TxResponse>('/api/v1/tx/rebalance', body),
+    seeker: (owner: string) =>
+      call<
+        {
+          genesisToken: { holds: boolean; mint: string | null; memberNumber: string | null }
+          skr: { mint: string; priceUsd: number | null }
+        } & import('./types').Meta
+      >(`/api/v1/seeker?owner=${owner}`),
     subscribe: (body: Record<string, unknown>) => post<{ ok: boolean }>('/api/v1/alerts/subscribe', body),
     unsubscribe: (body: { owner: string; expoPushToken: string }) =>
       post<{ ok: boolean; removed: boolean }>('/api/v1/alerts/unsubscribe', body),
