@@ -6,3 +6,4 @@ export * from "./chain/index";
 export * from "./coingecko/index";
 export * from "./orca/api";
 export * from "./tx/inspect";
+export * from "./ai/siws";
