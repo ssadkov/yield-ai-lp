@@ -17,6 +17,8 @@ export const SOL_POOL = "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE";
 export const CBBTC = "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij";
 export const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 export const WSOL = "So11111111111111111111111111111111111111112";
+export const KMNO_POOL = "3ndjN1nJVUKGrJBc1hhVpER6kWTZKHdyDrPyCJyX3CXK";
+export const KMNO = "KMNo3nJsBXfcpJTVhZcXLW7RmTwTt4GVFE7suUBo9sS";
 export const OWNER = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";
 
 const acct = (n: string) => fx(n).result.value;
@@ -26,6 +28,8 @@ export const ACCOUNTS: Record<string, unknown> = {
   [CBBTC]: acct("solana-account-mint-cbbtc.json"),
   [USDC]: acct("solana-account-mint-usdc.json"),
   [WSOL]: acct("solana-account-mint-wsol.json"),
+  [KMNO_POOL]: acct("solana-account-whirlpool-kmno-usdc.json"),
+  [KMNO]: acct("solana-account-mint-kmno.json"),
 };
 
 type Handler = (url: string, init?: RequestInit) => { status?: number; body: unknown } | undefined;
@@ -46,6 +50,9 @@ export function cgFixtureRoutes(): Harness["cgRoutes"] {
   return [
     [`/pools/${POOL}/ohlcv/hour`, () => ({ body: fx("coingecko-onchain-ohlcv-hour-cbbtc-usdc.json") })],
     [`/pools/${POOL}/ohlcv/day`, () => ({ body: fx("coingecko-onchain-ohlcv-day-cbbtc-usdc.json") })],
+    [`/pools/${KMNO_POOL}/ohlcv/hour`, () => ({ body: fx("coingecko-onchain-ohlcv-hour-token-kmno-usdc.json") })],
+    [`/networks/solana/pools/${KMNO_POOL}`, () => ({ body: fx("coingecko-onchain-pool-include-kmno-usdc.json") })],
+    [`/tokens/${KMNO}/info`, () => ({ body: fx("coingecko-onchain-token-info-kmno.json") })],
     [`/pools/${SOL_POOL}/ohlcv/hour`, () => ({ body: fx("coingecko-onchain-ohlcv-hour-token-sol-usdc.json") })],
     [`/pools/${POOL}/trades`, () => ({ body: fx("coingecko-onchain-trades-cbbtc-usdc.json") })],
     [`/networks/solana/pools/${POOL}`, () => ({ body: fx("coingecko-onchain-pool-include-cbbtc-usdc.json") })],

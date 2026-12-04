@@ -120,7 +120,7 @@ assume BTC or a particular pool (cbBTC/USDC is only the default/demo).
 
 ## Stretch (continue here when the above is done — do not stop early)
 
-- [~] Extend the peg map (LSTs vs SOL, more stablecoins) and fixtures for SOL/USDC and a
+- [x] Extend the peg map (LSTs vs SOL, more stablecoins) and fixtures for SOL/USDC and a
       long-tail pair, with tests that the whole flow works for a non-BTC pool.
 - [x] "Why did it move?" line on the position screen: CoinGecko price change 1h/24h for BTC vs
       the pool, recent large trades on the pool.

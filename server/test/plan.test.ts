@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { body, makeHarness, POOL, SOL_POOL, type Harness } from "./helpers";
+import { body, KMNO_POOL, makeHarness, POOL, SOL_POOL, type Harness } from "./helpers";
 import { POST as plan } from "@/app/api/v1/plan/route";
 
 let h: Harness;
@@ -44,6 +44,18 @@ describe("POST /api/v1/plan", () => {
     expect(b.plan.pool.tokenA.symbol).toBe("SOL");
     expect(b.plan.risk[0]).toMatch(/100 % SOL/);
     expect(b.plan.deposit.amountB).toBeLessThanOrEqual(200);
+  });
+
+  it("works for a long-tail pair (KMNO/USDC, tick spacing 1, fee 0.01 %)", async () => {
+    const res = await plan(req({ pool: KMNO_POOL, amountUsd: 250, targetDays: 3 }));
+    const b = await body(res);
+    expect(res.status).toBe(200);
+    expect(b.plan.pool.tokenA.symbol).toBe("KMNO");
+    expect(b.plan.pool.tickSpacing).toBe(1);
+    expect(b.plan.pool.feeRatePct).toBeCloseTo(0.01, 10);
+    expect(b.plan.risk.join(" ")).toMatch(/100 % KMNO/);
+    expect(b.plan.guard.tokens.find((t: any) => t.symbol === "KMNO")).toBeTruthy();
+    expect(b.plan.backtest.hours).toBe(720);
   });
 
   it("validates input", async () => {
