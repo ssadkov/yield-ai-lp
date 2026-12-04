@@ -72,28 +72,28 @@ assume BTC or a particular pool (cbBTC/USDC is only the default/demo).
 
 ## M4 — `app/` screens and wallet flow
 
-- [ ] API client to `server/` (base URL from `EXPO_PUBLIC_API_BASE`), typed with the core types.
-- [ ] Connect via MWA (template's wiring), show address, disconnect.
-- [ ] Pool finder screen (search any token, trending, cbBTC/USDC pinned as default).
-- [ ] Pool screen with token safety, price chart (hourly candles) and the range band;
+- [x] API client to `server/` (base URL from `EXPO_PUBLIC_API_BASE`), typed with the core types.
+- [~] Connect via MWA (template's wiring), show address, disconnect.
+- [x] Pool finder screen (search any token, trending, cbBTC/USDC pinned as default).
+- [x] Pool screen with token safety, price chart (hourly candles) and the range band;
       "Data by CoinGecko".
-- [ ] Plan screen: width slider and "days in range" mode, backtest, IL scenarios, risk lines.
-- [ ] Review & sign: show summary, verify tx (SPEC §7), sign via MWA, send, track confirmation,
+- [x] Plan screen: width slider and "days in range" mode, backtest, IL scenarios, risk lines.
+- [~] Review & sign: show summary, verify tx (SPEC §7), sign via MWA, send, track confirmation,
       journal before send.
-- [ ] Positions list + Position detail with claim / close / rebalance.
-- [ ] Typecheck and, if possible here, `npx expo export --platform android` as a bundling check.
+- [~] Positions list + Position detail with claim / close / rebalance.
+- [x] Typecheck and, if possible here, `npx expo export --platform android` as a bundling check.
 
 ## M5 — Alerts
 
 - [x] Storage interface + memory/JSON adapter + Upstash Redis REST adapter (env-gated).
-- [ ] Subscribe/unsubscribe endpoints; app registers an Expo push token (`expo-notifications`)
+- [~] Subscribe/unsubscribe endpoints; app registers an Expo push token (`expo-notifications`)
       and lets the user set thresholds.
 - [x] Cron endpoint: evaluate near-edge, out-of-range, back-in-range, peg deviation for mapped
       tokens (> 0.5 % default), volatility spike, fee APR drop (CoinGecko volume h6 vs h24);
       cooldown/dedup per (position, type);
       send via Expo Push API; tests with fixtures.
 - [x] `vercel.json` cron (every 5 min) — config only, do not deploy.
-- [ ] Notification tap → deep link → Position detail with the rebalance sheet open.
+- [~] Notification tap → deep link → Position detail with the rebalance sheet open.
 
 ## M5b — AI assistant (SPEC §9; reuse github.com/ssadkov/yield-ai-agent)
 

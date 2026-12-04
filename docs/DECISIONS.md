@@ -85,3 +85,16 @@ One entry per decision: date, decision, why, how to revert. Owner decisions are 
   `vercel.json` schedules the cron every 5 min — note that Vercel Hobby only allows daily crons;
   a 5-minute schedule needs Vercel Pro or an external scheduler calling the endpoint with the
   bearer secret. Not deployed.
+- 2026-12-05 — **App structure.** Expo Router screens on top of the template's Seeker Connect
+  wallet provider (MWA), extended with sign-only `signTransactions` so signed bytes are journaled
+  (AsyncStorage) before the app sends them itself to `EXPO_PUBLIC_SOLANA_RPC_URL` and polls for
+  confirmation; an unresolved journal entry blocks new actions. The SPEC §7 check runs on the
+  phone with `packages/core/src/tx/inspect.ts` (dependency-free; Metro watches
+  `packages/core/src`). The fee cap is `collectedRaw × EXPO_PUBLIC_FEE_BPS_MAX / 10 000`, where
+  `collectedRaw` is the quote the review screen shows the user; the recipient ATA is derived on the
+  phone from the pinned `EXPO_PUBLIC_FEE_RECIPIENT`. No pinned recipient → any fee transfer is
+  refused. Charts are drawn with plain Views (no native chart dependency). Mainnet is the default
+  cluster (Orca positions live there); devnet stays for wallet testing. The template's
+  `reset-project` script and its tests are kept but excluded (they assume an unmodified template
+  and would wipe the app). Rebalance width is chosen on the phone, ticks are snapped on the server
+  (`widthPct` in `/tx/rebalance`).

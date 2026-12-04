@@ -73,3 +73,24 @@ issues, next.
 - Verified: tsc clean; server 50 tests pass (incl. cron over the recorded mainnet wallet with a
   mocked Expo endpoint). Not verified: real push delivery (needs a device token).
 - Next: M4 app (deps installed in app/).
+
+## 2026-12-05 22:50 UTC — M4 app
+
+- Screens (Expo Router): Home (connect via the template's Seeker Connect/MWA, pool finder with
+  search/top/trending/sort, cbBTC/USDC pinned), Pool (on-chain state + CoinGecko market, 7-day
+  candle chart, pool guard + token safety, risk text), Plan (USD amount, "stay in range for N
+  days" or "±width", range on the chart, σ, expected days, fees/APR with method and assumptions,
+  IL scenarios, backtest, plain risk lines, deposit with token B / token A / both), Review & sign
+  (server builds → phone runs the SPEC §7 check → device position key partial-signs → wallet
+  `signTransactions` → journal → send in order → confirm), Positions (range bar, status, value,
+  fees, distance to edge), Position detail (claim / close / rebalance sheet; deep link
+  `?action=rebalance` opens it), Alerts (kinds, near-edge threshold, quiet hours, Expo push token),
+  About (risks, fee, data sources), AI assistant placeholder.
+- Verified: `npx tsc --noEmit` clean; app vitest 46 tests pass (13 new: phone-side tx check on
+  server-built claim/open/rebalance fixtures incl. wrong recipient / lower share / missing device
+  key; journal-before-send; wallet tampering rejected; unresolved entry blocks; deep links; API
+  errors); `npx expo export --platform android` bundles (5.7 MB Hermes); the bundle contains no
+  CoinGecko key header or Pro URL.
+- [~] Not verifiable here: MWA connect/sign on a device or emulator, push token registration,
+  notification tap, sending to mainnet. APK not built (needs EAS or Android SDK).
+- Next: M5b AI assistant.
