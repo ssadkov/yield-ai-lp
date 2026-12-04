@@ -112,11 +112,11 @@ assume BTC or a particular pool (cbBTC/USDC is only the default/demo).
 
 ## M6 — Submission docs
 
-- [ ] README: what it is, how CoinGecko API is used (endpoint by endpoint, with file links),
+- [x] README: what it is, how CoinGecko API is used (endpoint by endpoint, with file links),
       how Solana Mobile is used (MWA, Seed Vault via MWA, template provenance), setup for server
       and app, `.env.example`, what was built from 1 Dec (everything in this repo except
       `reference/`, which is ported pre-1-Dec code — say so), screenshots placeholder list.
-- [ ] `docs/DEMO.md`: a 3-minute demo script (plan → open → alert → rebalance).
+- [x] `docs/DEMO.md`: a 3-minute demo script (plan → open → alert → rebalance).
 
 ## Stretch (continue here when the above is done — do not stop early)
 
