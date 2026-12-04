@@ -121,7 +121,7 @@ describe("pool finder, trending, token safety", () => {
   });
   it("rows whose account is not a Whirlpool are blocked", async () => {
     const b = await body(await findPools(new Request("http://x?sort=volume")));
-    const nonDefault = b.pools.filter((p: any) => p.address !== POOL && p.address !== SOL_POOL);
+    const nonDefault = b.pools.filter((p: any) => !(p.address in h.accounts));
     for (const p of nonDefault) expect(p.guard.verdict).toBe("blocked"); // no account fixture
     const sol = b.pools.find((p: any) => p.address === SOL_POOL);
     if (sol) expect(sol.guard.verdict).not.toBe("blocked");
