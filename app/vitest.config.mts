@@ -15,6 +15,7 @@ export default defineConfig({
     // Mirrors the `@/*` path alias from tsconfig.json.
     alias: {
       '@': fileURLToPath(new URL('.', import.meta.url)),
+      '@core': fileURLToPath(new URL('../packages/core/src', import.meta.url)),
     },
   },
   test: {
@@ -25,5 +26,7 @@ export default defineConfig({
       reporter: ['text', 'lcov'],
     },
     include: ['**/*.test.{ts,tsx}'],
+    // The template's reset-project script tests assume an unmodified template; this app has moved on.
+    exclude: ['node_modules/**', 'scripts/reset-project.test.ts'],
   },
 })

@@ -142,3 +142,14 @@ describe("pool finder, trending, token safety", () => {
     expect(b.onchain.decimals).toBe(6);
   });
 });
+
+import { GET as getCandles } from "@/app/api/v1/pools/[address]/candles/route";
+describe("GET /api/v1/pools/{address}/candles", () => {
+  it("returns ascending CoinGecko candles for the chart", async () => {
+    makeHarness();
+    const b = await body(await getCandles(new Request("http://x?interval=hour&window=7d"), params({ address: POOL })));
+    expect(b.candles.length).toBeGreaterThan(10);
+    expect(b.candles[0].t).toBeLessThan(b.candles[1].t);
+    expect(b.attribution.text).toBe("Data by CoinGecko");
+  });
+});

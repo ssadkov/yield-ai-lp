@@ -1,0 +1,237 @@
+{
+ "note": "Built by server/test/dump-tx-fixtures.test.ts from the recorded mainnet RPC fixture. Unsigned; never sent.",
+ "rec": {
+  "owner": "BS4w5VvipvRshWL1U63sLaBwwET9M16CWGxyVhiGxLKB",
+  "positionMint": "HUwgdF1iumhbxi68hLSGBDk2BnMD1U7BsHK6ZVW7ThRJ",
+  "pool": "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM",
+  "newMint": "Fe3S9dnTbkZjUnxXr1SCkvRADcSmGsEJYNpe6JjNfVfQ",
+  "feeRecipient": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+  "tickLower": 60800,
+  "tickUpper": 62800
+ },
+ "claim": {
+  "transactions": [
+   "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAQAJEpsA1flwC0k6Rzzp24htu/wE2icOeiENeRcHdgWN0njyRBDzwYdmRJRUSr6cT+zKSY4yt6cO+kNSgc7Cpbcox4RMZDR4jZ/oePjiGhG4Q9olWK7V9m9iFc1/qJrSrEuS7U53x5iS1WzLXZ7pg/EEChIQ+436bPIJ82/eCRkqdLIfcgGNaEj24bPmO0ZVC3bUYNTV/odGwFyXevcpCc8CsmkB4R3R1lVHnQrPNg2K8WnwbpgWSRSxWPuBhSoR9iYKq9PqjPWsrKjNBSB1EhdcQ871Sl3Znt4goWtVJTc485fc16A0yNqW6SAcwE7N2OvfyCMxHoYKxTltdlcznrIMbqv73De3HSKEozc4M1SCJDacVoDjPXt1sNHZJ+aDH3uHElY+SM7iDmLRIyG4JMgzFFjBNp/XIsYepVTh3QiFHhY9lJ7sh1ENs/8gW0QDiTy4P2RP9sMqKaAjZjVA/j8FoKcJHnPRelUm1Ejlia6lr+fCLNYcW2aoakJ6smIwlRTlXAMGRm/lIRcy/+ytunLDm+e8jOW7xfcSayxDmzpAAAAAxvp6877brTo9ZfNqq8l0MbG75MLS9uDkfKYCA0UvXWHQGue+Sfhr2c9rIj5cIkvDnERukufvRmVZkltNAmWMbwVKU1qZKSEGTSTocWDaOHx8NbXdvJK7geQfqEBBBUSNBt324ddloZPZy+FGzut5rBy0he1fWzeROoz1hX7/AKkOA2hfjpCQU+RYEhxm9adq7cdwaqEcgviqlSqPK3h5qWzqbwORfbyqMaMheVnW5hsxfR2KRFwO4WTABwiKBE7tBwwABQLgkwQADAAJAyBOAAAAAAAAEQQIBQoOCJrm+g3s0UvfEQ0IAAUJCw0EBwMBEBAPCc91X7/ltOIPABAEBAsCAAoMBwQAAAAAAAAIEAQDDQYACgw0YgcAAAAAAAYPABJ5aWVsZC1haS1scDpmZWU6djEA"
+  ],
+  "summary": {
+   "action": "claim",
+   "pool": "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM",
+   "positionMint": "HUwgdF1iumhbxi68hLSGBDk2BnMD1U7BsHK6ZVW7ThRJ",
+   "collected": {
+    "cbBTC": 0.00010319,
+    "USDC": 4.838922
+   },
+   "youReceive": {
+    "cbBTC": 0.00009288,
+    "USDC": 4.35503
+   },
+   "collectedRaw": {
+    "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij": "10319",
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": "4838922"
+   },
+   "yieldAiFee": {
+    "active": true,
+    "bps": 1000,
+    "pct": 10,
+    "recipient": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+    "transfers": [
+     {
+      "mint": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+      "symbol": "cbBTC",
+      "amountRaw": "1031",
+      "amount": 0.00001031,
+      "usd": 0.49922832023851793,
+      "destination": "69CcCJcCRowKVmrLeZALTrwKLkERaf9csLwDyAVa9AW8"
+     },
+     {
+      "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "symbol": "USDC",
+      "amountRaw": "483892",
+      "amount": 0.483892,
+      "usd": 0.48452943707415513,
+      "destination": "FGETo8T8wMcN2wCjav8VK6eh3dLk63evNDPxzLSJra8B"
+     }
+    ],
+    "skipped": [],
+    "text": "Yield AI fee: 0.00001031 cbBTC + 0.483892 USDC (10 % of the fees you claim) — this pays for your AI assistant."
+   },
+   "text": "Claim trading fees and rewards from your cbBTC/USDC position."
+  },
+  "expiresAt": "2026-12-05T00:01:00.000Z",
+  "signers": {
+   "feePayer": "BS4w5VvipvRshWL1U63sLaBwwET9M16CWGxyVhiGxLKB",
+   "extra": []
+  },
+  "details": [
+   {
+    "label": "claim",
+    "bytes": 795,
+    "programs": [
+     "ComputeBudget111111111111111111111111111111",
+     "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc",
+     "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+     "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"
+    ]
+   }
+  ]
+ },
+ "open": {
+  "transactions": [
+   "AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAIAChWbANX5cAtJOkc86duIbbv8BNonDnohDXkXB3YFjdJ48tmA28xPe5YMKRWxoXlfXUp08d0hZ3uBYFPLsrbvNp7jJpyJQ6hXQ68ns+hh2hYaiAk9VnxW9JsRaBCBZGbMQudEEPPBh2ZElFRKvpxP7MpJjjK3pw76Q1KBzsKltyjHhE53x5iS1WzLXZ7pg/EEChIQ+436bPIJ82/eCRkqdLIfcgGNaEj24bPmO0ZVC3bUYNTV/odGwFyXevcpCc8CsmmYLyH1NUxsOV6h5/5aamoNIFkDuhrULtLBnRWmYkQzM5lygLCpaU35Gu6T0gZyXKNHBR5ZTaba5RIU2v9nfvq116A0yNqW6SAcwE7N2OvfyCMxHoYKxTltdlcznrIMbqvrVvdxiHKtbUlRNQQnkvB8WLL1K++OW/MFRbKTPIroFfvcN7cdIoSjNzgzVIIkNpxWgOM9e3Ww0dkn5oMfe4cSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAmamau3Zfl8ERx1gjkxpk513qdmbPN0JMRif5rkQrSaYyXJY9OJInxuz0QKRSODYMLWhOZ2v8QhASOe9jb6fhZCR5z0XpVJtRI5Ymupa/nwizWHFtmqGpCerJiMJUU5VwDBkZv5SEXMv/srbpyw5vnvIzlu8X3EmssQ5s6QAAAAMb6evO+2606PWXzaqvJdDGxu+TC0vbg5HymAgNFL11hBUpTWpkpIQZNJOhxYNo4fHw1td28kruB5B+oQEEFRI0G3fbh12Whk9nL4UbO63msHLSF7V9bN5E6jPWFfv8AqQbd9uHudY/eGEJdvORszdq2GvxNg7kNJ/69+SjYoYv8DgNoX46QkFPkWBIcZvWnau3HcGqhHIL4qpUqjyt4eals6m8DkX28qjGjIXlZ1uYbMX0dikRcDuFkwAcIigRO7QQPAAUCgBoGAA8ACQMgTgAAAAAAABQKAAACAQcKEwsNDBHUL19ccmaD+oDtAABQ9QAAARQPChISEQACBw4QBQQIAwYJOu/7CXzSxjUrAKCGAQAAAAAAgPD6AgAAAABs4FDVboOQ3RUAAAAAAAAAZrYJ/XjKrfkVAAAAAAAAAAAA"
+  ],
+  "summary": {
+   "action": "open",
+   "pool": "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM",
+   "positionMint": "Fe3S9dnTbkZjUnxXr1SCkvRADcSmGsEJYNpe6JjNfVfQ",
+   "range": {
+    "tickLower": 60800,
+    "tickUpper": 62800,
+    "lowerPrice": 43689.63668891648,
+    "upperPrice": 53362.10916667098,
+    "price": 48043.22260256805
+   },
+   "depositMax": {
+    "cbBTC": 0.001,
+    "USDC": 50
+   },
+   "swap": null,
+   "rentLamports": "0",
+   "guard": "warn",
+   "warnings": [
+    "cbBTC can still be minted by its issuer (normal for this issuer-backed token).",
+    "The issuer of cbBTC can freeze token accounts (normal for regulated stablecoins and wrapped assets).",
+    "USDC can still be minted by its issuer (normal for this issuer-backed token).",
+    "The issuer of USDC can freeze token accounts (normal for regulated stablecoins and wrapped assets)."
+   ],
+   "risk": [
+    "Below 43689.6 USDC the position becomes 100 % cbBTC.",
+    "Above 53362.1 USDC it becomes 100 % USDC."
+   ],
+   "text": "Open a cbBTC/USDC position."
+  },
+  "expiresAt": "2026-12-05T00:01:00.000Z",
+  "signers": {
+   "feePayer": "BS4w5VvipvRshWL1U63sLaBwwET9M16CWGxyVhiGxLKB",
+   "extra": [
+    "Fe3S9dnTbkZjUnxXr1SCkvRADcSmGsEJYNpe6JjNfVfQ"
+   ]
+  },
+  "details": [
+   {
+    "label": "open",
+    "bytes": 966,
+    "programs": [
+     "ComputeBudget111111111111111111111111111111",
+     "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc"
+    ]
+   }
+  ]
+ },
+ "rebalance": {
+  "transactions": [
+   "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"
+  ],
+  "summary": {
+   "action": "rebalance",
+   "pool": "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM",
+   "oldPositionMint": "HUwgdF1iumhbxi68hLSGBDk2BnMD1U7BsHK6ZVW7ThRJ",
+   "newPositionMint": "Fe3S9dnTbkZjUnxXr1SCkvRADcSmGsEJYNpe6JjNfVfQ",
+   "oldRange": {
+    "lowerPrice": 47007.5048919575,
+    "upperPrice": 50074.10998356515
+   },
+   "newRange": {
+    "tickLower": 61432,
+    "tickUpper": 62068,
+    "lowerPrice": 46539.795671586544,
+    "upperPrice": 49595.72238102406,
+    "price": 48043.22260256805
+   },
+   "expected": {
+    "afterClose": {
+     "cbBTC": 0.52589496,
+     "USDC": 13517.032138
+    },
+    "deposit": {
+     "cbBTC": 0.40368746,
+     "USDC": 19352.242334
+    }
+   },
+   "swap": {
+    "from": "cbBTC",
+    "amountIn": 0.1222075,
+    "to": "USDC",
+    "minOut": 5835.210196,
+    "tradeFee": 0.00004891
+   },
+   "costs": {
+    "networkFeeLamportsEstimate": "10000",
+    "rentLamports": "0",
+    "swapFee": 0.00004891
+   },
+   "collectedRaw": {
+    "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij": "10319",
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": "4838922"
+   },
+   "yieldAiFee": {
+    "active": true,
+    "bps": 1000,
+    "pct": 10,
+    "recipient": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+    "transfers": [
+     {
+      "mint": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+      "symbol": "cbBTC",
+      "amountRaw": "1031",
+      "amount": 0.00001031,
+      "usd": 0.49922832023851793,
+      "destination": "69CcCJcCRowKVmrLeZALTrwKLkERaf9csLwDyAVa9AW8"
+     },
+     {
+      "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "symbol": "USDC",
+      "amountRaw": "483892",
+      "amount": 0.483892,
+      "usd": 0.48452943707415513,
+      "destination": "FGETo8T8wMcN2wCjav8VK6eh3dLk63evNDPxzLSJra8B"
+     }
+    ],
+    "skipped": [],
+    "text": "Yield AI fee: 0.00001031 cbBTC + 0.483892 USDC (10 % of the fees you claim) — this pays for your AI assistant."
+   },
+   "order": [
+    "close",
+    "swap + open"
+   ],
+   "text": "Close the old range, swap to the new ratio, and open a new cbBTC/USDC range around the current price. Sign all, they are sent in order."
+  },
+  "expiresAt": "2026-12-05T00:01:00.000Z",
+  "signers": {
+   "feePayer": "BS4w5VvipvRshWL1U63sLaBwwET9M16CWGxyVhiGxLKB",
+   "extra": [
+    "Fe3S9dnTbkZjUnxXr1SCkvRADcSmGsEJYNpe6JjNfVfQ"
+   ]
+  },
+  "details": [
+   {
+    "label": "close",
+    "bytes": 920,
+    "programs": [
+     "ComputeBudget111111111111111111111111111111",
+     "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc",
+     "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+     "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"
+    ]
+   },
+   {
+    "label": "swap + open",
+    "bytes": 1163,
+    "programs": [
+     "ComputeBudget111111111111111111111111111111",
+     "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc"
+    ]
+   }
+  ]
+ }
+}

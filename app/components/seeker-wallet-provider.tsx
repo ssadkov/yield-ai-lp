@@ -36,6 +36,8 @@ export interface SeekerWalletContextValue {
   sendTransactions: (instructions: Instruction[]) => Promise<string>
   signIn: (payload?: SeekerSignInPayload) => Promise<SeekerSignInResult>
   signMessages: (message: Uint8Array) => Promise<Uint8Array>
+  /** Sign only (no send): the app journals signed bytes before sending (SPEC §7). */
+  signTransactions: (payloads: Uint8Array[]) => Promise<Uint8Array[]>
 }
 
 const SeekerWalletContext = createContext<SeekerWalletContextValue>({} as SeekerWalletContextValue)
@@ -113,6 +115,10 @@ export function SeekerWalletProvider({
         const result = await client.signIn(payload)
         await setAuthorization(await client.restore())
         return result
+      },
+      async signTransactions(payloads) {
+        connected()
+        return (await seeker()).signTransactions(payloads)
       },
       async signMessages(message) {
         const { address } = connected()

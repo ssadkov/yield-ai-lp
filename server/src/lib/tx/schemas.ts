@@ -31,10 +31,12 @@ export const RebalanceBody = z
     newPositionMint: addr,
     tickLower: tick.optional(),
     tickUpper: tick.optional(),
+    widthPct: z.number().finite().min(0.1).max(500).optional(),
     slippageBps: slippage,
   })
   .strict()
-  .refine((v) => (v.tickLower === undefined) === (v.tickUpper === undefined), "give both ticks or neither");
+  .refine((v) => (v.tickLower === undefined) === (v.tickUpper === undefined), "give both ticks or neither")
+  .refine((v) => !(v.widthPct !== undefined && v.tickLower !== undefined), "give widthPct or ticks, not both");
 
 export async function readBody<T extends z.ZodTypeAny>(req: Request, schema: T): Promise<z.infer<T>> {
   const text = await req.text();

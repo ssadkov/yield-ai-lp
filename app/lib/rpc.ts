@@ -1,0 +1,52 @@
+import { AppConfig } from '@/constants/app-config'
+
+type FetchFn = typeof fetch
+
+async function rpc<T>(method: string, params: unknown[], url = AppConfig.rpcUrl, f: FetchFn = fetch): Promise<T> {
+  const res = await f(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+  })
+  const j = (await res.json()) as { result?: T; error?: { message?: string } }
+  if (j.error) throw new Error(j.error.message ?? `${method} failed`)
+  return j.result as T
+}
+
+export function sendRawTransaction(base64: string, f?: FetchFn) {
+  return rpc<string>(
+    'sendTransaction',
+    [base64, { encoding: 'base64', preflightCommitment: 'confirmed', maxRetries: 3 }],
+    undefined,
+    f,
+  )
+}
+
+export type SigStatus = { confirmationStatus?: string; err: unknown } | null
+
+export async function signatureStatuses(ids: string[], f?: FetchFn): Promise<SigStatus[]> {
+  const r = await rpc<{ value: SigStatus[] }>(
+    'getSignatureStatuses',
+    [ids, { searchTransactionHistory: true }],
+    undefined,
+    f,
+  )
+  return r.value
+}
+
+/** Poll until confirmed/finalized, failed, or timeout. */
+export async function waitForConfirmation(
+  id: string,
+  timeoutMs = 75_000,
+  f?: FetchFn,
+  sleep = (ms: number) => new Promise((r) => setTimeout(r, ms)),
+): Promise<'confirmed' | 'failed' | 'timeout'> {
+  const start = Date.now()
+  while (Date.now() - start < timeoutMs) {
+    const [s] = await signatureStatuses([id], f).catch(() => [null])
+    if (s?.err) return 'failed'
+    if (s?.confirmationStatus === 'confirmed' || s?.confirmationStatus === 'finalized') return 'confirmed'
+    await sleep(2000)
+  }
+  return 'timeout'
+}

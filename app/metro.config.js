@@ -9,4 +9,7 @@ config.cacheStores = ({ FileStore }) => [
   new FileStore({ root: path.join(__dirname, 'node_modules', '.cache', 'metro') }),
 ]
 
+// Shared pure TypeScript from packages/core (tx inspector, types). Only dependency-free files are imported.
+config.watchFolders = [path.resolve(__dirname, '../packages/core/src')]
+
 module.exports = config

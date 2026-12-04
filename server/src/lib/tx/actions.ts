@@ -15,7 +15,7 @@ import {
   tickIndexToPrice,
   isTickIndexInBounds,
 } from "@orca-so/whirlpools-core";
-import { amountsForLiquidity, rawToUi, WHIRLPOOL_PROGRAM_ID } from "@yield-ai-lp/core";
+import { amountsForLiquidity, rangeFromHalfWidth, rawToUi, widthPctToLog, WHIRLPOOL_PROGRAM_ID } from "@yield-ai-lp/core";
 import type { Deps } from "../deps";
 import { HttpError } from "../http";
 import { loadPoolContext, loadPoolOverview, type PoolContext } from "../pool";
@@ -118,6 +118,7 @@ export async function buildClaim(deps: Deps, owner: string, positionMint: string
       [A.symbol]: ui(built.feesQuote.feeOwedA - feeShareOf(fee.summary, A.mint), A.decimals),
       [B.symbol]: ui(built.feesQuote.feeOwedB - feeShareOf(fee.summary, B.mint), B.decimals),
     },
+    collectedRaw: { [A.mint]: built.feesQuote.feeOwedA.toString(), [B.mint]: built.feesQuote.feeOwedB.toString() },
     yieldAiFee: fee.summary,
     text: `Claim trading fees and rewards from your ${A.symbol}/${B.symbol} position.`,
   });
@@ -135,6 +136,7 @@ export async function buildClose(deps: Deps, owner: string, positionMint: string
     withdraw: { [A.symbol]: ui(q.tokenEstA, A.decimals), [B.symbol]: ui(q.tokenEstB, B.decimals) },
     withdrawMin: { [A.symbol]: ui(q.tokenMinA, A.decimals), [B.symbol]: ui(q.tokenMinB, B.decimals) },
     collectedFees: { [A.symbol]: ui(built.feesQuote.feeOwedA, A.decimals), [B.symbol]: ui(built.feesQuote.feeOwedB, B.decimals) },
+    collectedRaw: { [A.mint]: built.feesQuote.feeOwedA.toString(), [B.mint]: built.feesQuote.feeOwedB.toString() },
     yieldAiFee: fee.summary,
     slippageBps,
     text: `Withdraw everything from your ${A.symbol}/${B.symbol} position, collect fees and close it (the position rent comes back to you).`,
@@ -296,6 +298,8 @@ export interface RebalanceParams {
   newPositionMint: string;
   tickLower?: number;
   tickUpper?: number;
+  /** New symmetric width (±%) around the current price; default = old width re-centred. */
+  widthPct?: number;
   slippageBps: number;
 }
 
@@ -309,6 +313,11 @@ export async function buildRebalance(deps: Deps, p: RebalanceParams): Promise<Tx
 
   let tl = p.tickLower;
   let tu = p.tickUpper;
+  if ((tl === undefined || tu === undefined) && p.widthPct !== undefined) {
+    const r = rangeFromHalfWidth({ price: ctx.price, halfWidthLog: widthPctToLog(p.widthPct), tickSpacing: s, decimalsA: A.decimals, decimalsB: B.decimals });
+    tl = r.tickLower;
+    tu = r.tickUpper;
+  }
   if (tl === undefined || tu === undefined) {
     // Same width as the old range, re-centred on the current price.
     const halfTicks = Math.round((pos.data.tickUpperIndex - pos.data.tickLowerIndex) / 2);
@@ -371,6 +380,7 @@ export async function buildRebalance(deps: Deps, p: RebalanceParams): Promise<Tx
         rentLamports: open.initializationCost.toString(),
         swapFee: swapSummary ? swapSummary.tradeFee : 0,
       },
+      collectedRaw: { [A.mint]: built.feesQuote.feeOwedA.toString(), [B.mint]: built.feesQuote.feeOwedB.toString() },
       yieldAiFee: fee.summary,
       order: ["close", ...rest.map((t) => t.label)],
       text: `Close the old range, ${swapSummary ? "swap to the new ratio, " : ""}and open a new ${A.symbol}/${B.symbol} range around the current price. Sign all, they are sent in order.`,
