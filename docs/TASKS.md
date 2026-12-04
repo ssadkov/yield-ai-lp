@@ -5,39 +5,39 @@ Mark `[x]` when done and verified; `[~]` when done but not verifiable here (say 
 
 ## M0 — Repo skeleton (timebox 45 min)
 
-- [ ] Root `package.json` with npm workspaces `server`, `packages/core`; root scripts
+- [x] Root `package.json` with npm workspaces `server`, `packages/core`; root scripts
       `typecheck`, `test`, `lint` that run across workspaces. TypeScript strict. Vitest.
-- [ ] Scaffold `app/` from the official template: `npx solana-mobile@latest create` → Expo Kit
+- [x] Scaffold `app/` from the official template: `npx solana-mobile@latest create` → Expo Kit
       Minimal (Expo, React Native, Solana Kit). If the CLI is interactive, find its
       non-interactive flags (`--help`) or answer prompts via stdin; if the CLI cannot run here,
       clone `https://github.com/solana-mobile/templates` and copy the Expo Kit Minimal template,
       and record exactly what was done in `docs/DECISIONS.md` (the hackathon requires starting from
       an official template — keep the provenance obvious in git history: first app commit = pure
       template, no edits).
-- [ ] Set app name "Yield AI LP", Android package `com.yieldai.lp`, scheme `yieldailp`.
+- [x] Set app name "Yield AI LP", Android package `com.yieldai.lp`, scheme `yieldailp`.
 
 ## M1 — `packages/core` (highest value: this is where CoinGecko data does the work)
 
 Read SPEC §4 first: CoinGecko is the primary data layer, the Orca API is optional, nothing may
 assume BTC or a particular pool (cbBTC/USDC is only the default/demo).
 
-- [ ] Verify the CoinGecko endpoints in SPEC §4.1 against https://docs.coingecko.com (paths,
+- [x] Verify the CoinGecko endpoints in SPEC §4.1 against https://docs.coingecko.com (paths,
       params, which need the Analyst plan); correct the table + DECISIONS entry if needed.
-- [ ] CoinGecko client: base URL + key + header name from config; supports Pro, Demo and the
+- [x] CoinGecko client: base URL + key + header name from config; supports Pro, Demo and the
       no-key GeckoTerminal base; typed parsers for every endpoint in SPEC §4.1 (pools, search,
       token pools, trending, token info, top holders, OHLCV, trades, onchain token price,
       simple price); plan-gated endpoints return a typed "needs Analyst plan" result; timeouts;
       small retry on 429 with backoff; never logs the key.
-- [ ] On-chain Whirlpool reader (fee rate, tick spacing, sqrtPrice, tick, active liquidity, mints)
+- [x] On-chain Whirlpool reader (fee rate, tick spacing, sqrtPrice, tick, active liquidity, mints)
       — port the decoder from `reference/yieldai-orca/userPositions.route.ts`.
-- [ ] Orca API client (optional, behind `ORCA_API_ENABLED`): pool stats as a cross-check only.
-- [ ] Pool guard (SPEC §4.3) and mint → CoinGecko coin id peg map (config file; cbBTC→bitcoin,
+- [x] Orca API client (optional, behind `ORCA_API_ENABLED`): pool stats as a cross-check only.
+- [x] Pool guard (SPEC §4.3) and mint → CoinGecko coin id peg map (config file; cbBTC→bitcoin,
       USDC/USDT→$1, more later).
-- [ ] Math: volatility (log returns, σ per candle, daily, annual); width↔target-days;
+- [x] Math: volatility (log returns, σ per candle, daily, annual); width↔target-days;
       range snapping to ticks (via `@orca-so/whirlpools-core`); fee/day estimate from active
       liquidity; IL scenarios; edge proximity; backtest over hourly candles. Every function
       returns its assumptions alongside the numbers.
-- [ ] Unit tests against `fixtures/` (the 2026-12-05 snapshot: daily σ ≈ 3.1 % on 30 daily
+- [x] Unit tests against `fixtures/` (the 2026-12-05 snapshot: daily σ ≈ 3.1 % on 30 daily
       candles — assert within a tolerance), plus synthetic series with known answers.
 
 ## M2 — `server/` read endpoints
