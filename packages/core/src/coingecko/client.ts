@@ -1,4 +1,4 @@
-import type { Source, Timeframe } from "../types.js";
+import type { Source, Timeframe } from "../types";
 import type {
   CgFailureReason,
   CgResult,
@@ -11,7 +11,7 @@ import type {
   TokenInfo,
   TopHolder,
   Trade,
-} from "./types.js";
+} from "./types";
 import {
   parseCoinByContract,
   parseOhlcv,
@@ -22,7 +22,7 @@ import {
   parseTokenPrices,
   parseTopHolders,
   parseTrades,
-} from "./parse.js";
+} from "./parse";
 
 export const COINGECKO_PRO_BASE = "https://pro-api.coingecko.com/api/v3";
 export const COINGECKO_DEMO_BASE = "https://api.coingecko.com/api/v3";

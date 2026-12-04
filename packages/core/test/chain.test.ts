@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { base58Decode, base58Encode, decodeMint, decodeWhirlpool, isSolanaAddress, SolanaReader, WHIRLPOOL_PROGRAM_ID } from "../src/index.js";
-import { CBBTC, fixture, fixtureAccount, POOL, routeFetch, USDC } from "./fixtures.js";
+import { base58Decode, base58Encode, decodeMint, decodeWhirlpool, isSolanaAddress, SolanaReader, WHIRLPOOL_PROGRAM_ID } from "../src/index";
+import { CBBTC, fixture, fixtureAccount, POOL, routeFetch, USDC } from "./fixtures";
 
 describe("base58", () => {
   it("round-trips addresses", () => {

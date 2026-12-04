@@ -1,4 +1,4 @@
-import { base64ToBytes, decodeMint, decodeWhirlpool, WHIRLPOOL_PROGRAM_ID, type MintAccount, type WhirlpoolAccount } from "./accounts.js";
+import { base64ToBytes, decodeMint, decodeWhirlpool, WHIRLPOOL_PROGRAM_ID, type MintAccount, type WhirlpoolAccount } from "./accounts";
 
 export interface RawAccount {
   owner: string;

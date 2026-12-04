@@ -48,3 +48,30 @@ One entry per decision: date, decision, why, how to revert. Owner decisions are 
   the range (swap costs ignored, stated in assumptions). Today's liquidity share is used for all
   hours. SPEC §5 asked for in-range share, fees, end value vs hold and rebalance count — both
   strategies report all four.
+- 2026-12-05 — **Position mint keypair is generated on the device, not by the server.** Orca's
+  open-position instruction needs the new position mint as a signer, and the SDK
+  (`@orca-so/whirlpools` 8) generates that keypair internally. The server calls the SDK and then
+  rebinds the SDK's mint, its position PDA and the owner's position ATA to the public key the app
+  sent (`positionMint` in `/tx/open`, `newPositionMint` in `/tx/rebalance`); instruction data
+  holds no addresses, and a test asserts no SDK-generated address remains. The app keeps the
+  secret key in memory, signs with it, then the wallet signs. SPEC §7 "user is the only signer"
+  therefore reads "the user's wallet plus a one-time mint key created on the same device"; the
+  app's check allows exactly that one extra signer. Revert: server partial-signs with an ephemeral
+  key (rejected — the server would hold key material).
+- 2026-12-05 — **wSOL via the user's ATA** (`setNativeMintWrappingStrategy("ata")`): the SDK
+  default ("keypair") adds another signer. Fee transfers are inserted right after the last Orca
+  instruction, before any token-account cleanup, so a temporary wSOL account still holds the
+  collected fees when the share is transferred.
+- 2026-12-05 — **Transactions are v0 without lookup tables**; one compute-budget limit + price
+  (`PRIORITY_FEE_MICROLAMPORTS`, default 20 000). Swap + open is packed into one tx when it fits
+  1232 bytes (cbBTC/USDC with existing ATAs: 1227 bytes), otherwise two ordered txs. Opens use
+  Orca's `ByTokenAmounts` increase (liquidity computed on-chain from max amounts), so slight price
+  moves do not fail the tx; rebalance deposits the *minimum* amounts from the close quote and the
+  swap's minimum out, so the open never asks for more than the wallet will hold.
+- 2026-12-05 — **Recorded mainnet RPC fixture for tx tests.** `server/test/record.rpc.test.ts`
+  (run with `RECORD=1`) runs the real builders read-only against public mainnet RPC for a public
+  wallet holding an in-range cbBTC/USDC position and stores every request/response in
+  `fixtures/solana-rpc-recording.json`; tests replay it. Nothing is signed or sent.
+- 2026-12-05 — **Core uses extensionless relative imports** so Next.js (Turbopack) can transpile
+  the workspace package; `moduleResolution: Bundler` allows it.
+- 2026-12-05 — **Telemetry off**: server scripts set `NEXT_TELEMETRY_DISABLED=1` (CLAUDE.md rule 5).

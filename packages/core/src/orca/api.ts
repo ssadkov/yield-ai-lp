@@ -1,4 +1,4 @@
-import type { Source } from "../types.js";
+import type { Source } from "../types";
 
 export const ORCA_API_BASE = "https://api.orca.so/v2/solana";
 

@@ -1,3 +1,3 @@
-export * from "./types.js";
-export * from "./parse.js";
-export * from "./client.js";
+export * from "./types";
+export * from "./parse";
+export * from "./client";

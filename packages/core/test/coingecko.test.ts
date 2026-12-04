@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CoinGeckoClient, coinGeckoConfigFromEnv, GECKOTERMINAL_BASE, COINGECKO_PRO_BASE, parseOrcaPool, fetchOrcaPoolStats } from "../src/index.js";
-import { CBBTC, fixture, POOL, routeFetch, USDC } from "./fixtures.js";
+import { CoinGeckoClient, coinGeckoConfigFromEnv, GECKOTERMINAL_BASE, COINGECKO_PRO_BASE, parseOrcaPool, fetchOrcaPoolStats } from "../src/index";
+import { CBBTC, fixture, POOL, routeFetch, USDC } from "./fixtures";
 
 const noSleep = async () => {};
 

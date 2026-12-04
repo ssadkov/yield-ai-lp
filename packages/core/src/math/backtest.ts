@@ -3,9 +3,9 @@ import {
   priceToTickIndex,
   tickIndexToPrice,
 } from "@orca-so/whirlpools-core";
-import { normaliseCandles } from "./volatility.js";
-import { amountsForLiquidity, positionFromUsd, rawToUi, sqrtPriceFromPrice } from "./liquidity.js";
-import type { Candle, WithAssumptions } from "../types.js";
+import { normaliseCandles } from "./volatility";
+import { amountsForLiquidity, positionFromUsd, rawToUi, sqrtPriceFromPrice } from "./liquidity";
+import type { Candle, WithAssumptions } from "../types";
 
 export interface BacktestStrategyResult {
   inRangeShare: number;

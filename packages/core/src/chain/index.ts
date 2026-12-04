@@ -1,3 +1,3 @@
-export * from "./base58.js";
-export * from "./accounts.js";
-export * from "./rpc.js";
+export * from "./base58";
+export * from "./accounts";
+export * from "./rpc";

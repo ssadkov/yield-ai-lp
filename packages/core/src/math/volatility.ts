@@ -1,4 +1,4 @@
-import { TIMEFRAME_SECONDS, type Candle, type Timeframe, type WithAssumptions } from "../types.js";
+import { TIMEFRAME_SECONDS, type Candle, type Timeframe, type WithAssumptions } from "../types";
 
 export interface VolatilityResult extends WithAssumptions {
   /** Standard deviation of log returns per candle. */

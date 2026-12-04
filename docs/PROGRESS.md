@@ -40,3 +40,25 @@ issues, next.
 - Open: keyless OHLCV with `currency=token` hit 429 during capture — tests use the USD-priced
   fixture (identical for a USDC-quoted pool). No CoinGecko key in this environment.
 - Next: M2 server.
+
+## 2026-12-05 22:30 UTC — M2 positions + M3 transaction builders
+
+- `GET /api/v1/positions?owner=` (ported from `reference/…/userPositions.route.ts`): all Orca
+  positions of a wallet, any pool; live fees via `collectFeesQuote` on the boundary ticks; USD
+  from CoinGecko onchain token price (Jupiter dropped); status, edge proximity, % to each edge,
+  plain-language risk line.
+- `POST /api/v1/tx/{claim,close,open,rebalance}` (ported from `whirlpoolActions.ts`, moved to
+  kit v0 transactions): ownership check, Yield AI fee per SPEC §8 (floor(quoted × FEE_BPS/10 000)
+  → recipient's existing ATA, memo `yield-ai-lp:fee:v1`, skip < $0.01 / no ATA / no price,
+  nothing when FEE_BPS=0 or no recipient), single-token open with swap, rebalance close → swap →
+  open. Position mint key comes from the device (DECISIONS).
+- `packages/core/src/tx/inspect.ts`: dependency-free wire parser + SPEC §7 check (signers, fee
+  payer, program allowlist, fee destinations and caps, approvals/authority changes rejected,
+  size), used by tests now and by the app next.
+- Verified: tsc clean; server 38 tests (+1 skipped recorder) and core 47 tests pass; `next build`
+  OK; live smoke 22:26 UTC against keyless CoinGecko + public mainnet RPC: `/pools/{cbBTC/USDC}`
+  and `/plan` ($1000, 7 days → σ_daily 3.8 %, range 43 463–53 064 USDC, est. $15/day) returned
+  real data. Nothing signed or sent.
+- Open: no live check of `/tx/*` against a wallet (needs a device). Balance check before open is
+  not implemented (the wallet/simulation will reject an underfunded tx).
+- Next: M4 app.

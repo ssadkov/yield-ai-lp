@@ -1,0 +1,227 @@
+/**
+ * Dependency-free Solana wire-transaction parser and the SPEC §7 safety check. Used by the server's
+ * tests and by the app before it asks the wallet to sign. Pure functions, no I/O.
+ */
+import { base58Encode } from "../chain/base58";
+
+export const MAX_TX_BYTES = 1232;
+
+export const PROGRAMS = {
+  whirlpool: "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc",
+  token: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+  token2022: "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+  ata: "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+  system: "11111111111111111111111111111111",
+  computeBudget: "ComputeBudget111111111111111111111111111111",
+  memo: "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr",
+} as const;
+
+export const DEFAULT_ALLOWED_PROGRAMS: string[] = Object.values(PROGRAMS);
+
+export interface ParsedInstruction {
+  programId: string;
+  accounts: string[];
+  data: Uint8Array;
+}
+
+export interface ParsedTransaction {
+  bytes: number;
+  version: "legacy" | 0;
+  signatureCount: number;
+  numRequiredSignatures: number;
+  staticKeys: string[];
+  signers: string[];
+  feePayer: string;
+  recentBlockhash: string;
+  instructions: ParsedInstruction[];
+  addressTableLookups: number;
+  /** Message bytes (what signers sign). */
+  message: Uint8Array;
+  /** Offset of the message inside the wire bytes. */
+  messageOffset: number;
+}
+
+function readCompactU16(buf: Uint8Array, offset: number): [number, number] {
+  let value = 0;
+  let size = 0;
+  for (;;) {
+    const b = buf[offset + size];
+    if (b === undefined) throw new Error("truncated compact-u16");
+    value |= (b & 0x7f) << (7 * size);
+    size += 1;
+    if ((b & 0x80) === 0) break;
+    if (size > 3) throw new Error("bad compact-u16");
+  }
+  return [value, size];
+}
+
+export function parseTransaction(wire: Uint8Array): ParsedTransaction {
+  let o = 0;
+  const [sigCount, s1] = readCompactU16(wire, o);
+  o += s1 + sigCount * 64;
+  const messageOffset = o;
+  if (o >= wire.length) throw new Error("truncated transaction");
+  let version: "legacy" | 0 = "legacy";
+  if ((wire[o]! & 0x80) !== 0) {
+    const v = wire[o]! & 0x7f;
+    if (v !== 0) throw new Error(`unsupported transaction version ${v}`);
+    version = 0;
+    o += 1;
+  }
+  const numRequiredSignatures = wire[o]!;
+  o += 3; // + readonly signed, readonly unsigned
+  const [keyCount, s2] = readCompactU16(wire, o);
+  o += s2;
+  const staticKeys: string[] = [];
+  for (let i = 0; i < keyCount; i += 1) {
+    if (o + 32 > wire.length) throw new Error("truncated keys");
+    staticKeys.push(base58Encode(wire.subarray(o, o + 32)));
+    o += 32;
+  }
+  const recentBlockhash = base58Encode(wire.subarray(o, o + 32));
+  o += 32;
+  const [ixCount, s3] = readCompactU16(wire, o);
+  o += s3;
+  const instructions: ParsedInstruction[] = [];
+  for (let i = 0; i < ixCount; i += 1) {
+    const programIndex = wire[o]!;
+    o += 1;
+    const [nAcc, s4] = readCompactU16(wire, o);
+    o += s4;
+    const accounts: string[] = [];
+    for (let j = 0; j < nAcc; j += 1) {
+      const idx = wire[o + j]!;
+      accounts.push(staticKeys[idx] ?? `lookup:${idx}`);
+    }
+    o += nAcc;
+    const [nData, s5] = readCompactU16(wire, o);
+    o += s5;
+    const data = wire.slice(o, o + nData);
+    o += nData;
+    instructions.push({ programId: staticKeys[programIndex] ?? `lookup:${programIndex}`, accounts, data });
+  }
+  let addressTableLookups = 0;
+  if (version === 0) {
+    const [n, s6] = readCompactU16(wire, o);
+    addressTableLookups = n;
+    o += s6;
+  }
+  return {
+    bytes: wire.length,
+    version,
+    signatureCount: sigCount,
+    numRequiredSignatures,
+    staticKeys,
+    signers: staticKeys.slice(0, numRequiredSignatures),
+    feePayer: staticKeys[0] ?? "",
+    recentBlockhash,
+    instructions,
+    addressTableLookups,
+    message: wire.slice(messageOffset),
+    messageOffset,
+  };
+}
+
+function u64(data: Uint8Array, offset: number): bigint {
+  let v = 0n;
+  for (let i = 7; i >= 0; i -= 1) v = (v << 8n) + BigInt(data[offset + i] ?? 0);
+  return v;
+}
+
+export interface TxPolicy {
+  owner: string;
+  /** Extra signers the device itself created (e.g. a fresh position mint keypair). */
+  extraSigners?: string[];
+  allowedPrograms?: string[];
+  /** Yield AI fee destinations: recipient ATA → max total raw amount allowed in this tx. */
+  feeDestinations?: Record<string, { mint: string; maxRaw: bigint }>;
+  /** The owner's own token accounts (wSOL wrapping, swaps); transfers there are fine. */
+  ownDestinations?: string[];
+  /** If set, every Whirlpool instruction must reference this pool. */
+  expectedPool?: string;
+  /** If set, at least one Whirlpool instruction must reference this position mint or its PDA. */
+  expectedPositionRefs?: string[];
+  maxBytes?: number;
+}
+
+export interface TxCheckResult {
+  ok: boolean;
+  violations: string[];
+  feeTransfers: Array<{ destination: string; mint: string; amountRaw: bigint }>;
+}
+
+const TOKEN_IX = { transfer: 3, approve: 4, setAuthority: 6, closeAccount: 9, transferChecked: 12, approveChecked: 13 } as const;
+
+/** SPEC §7: owner is the only signer (plus device-made keys) and the fee payer; allowlisted programs; fee transfers only to the pinned recipient within the pinned share; size limit. */
+export function checkTransaction(tx: ParsedTransaction, policy: TxPolicy): TxCheckResult {
+  const v: string[] = [];
+  const allowed = new Set(policy.allowedPrograms ?? DEFAULT_ALLOWED_PROGRAMS);
+  const signersOk = new Set([policy.owner, ...(policy.extraSigners ?? [])]);
+  const own = new Set(policy.ownDestinations ?? []);
+  const feeDest = policy.feeDestinations ?? {};
+  const feeTotals = new Map<string, bigint>();
+  const feeTransfers: TxCheckResult["feeTransfers"] = [];
+
+  if (tx.bytes > (policy.maxBytes ?? MAX_TX_BYTES)) v.push(`transaction is ${tx.bytes} bytes (max ${policy.maxBytes ?? MAX_TX_BYTES})`);
+  if (tx.feePayer !== policy.owner) v.push("fee payer is not your wallet");
+  for (const s of tx.signers) if (!signersOk.has(s)) v.push(`unexpected signer ${s}`);
+  if (!tx.signers.includes(policy.owner)) v.push("your wallet is not a signer");
+  if (tx.addressTableLookups > 0) v.push("address lookup tables are not allowed");
+
+  let sawPositionRef = !policy.expectedPositionRefs || policy.expectedPositionRefs.length === 0;
+  for (const ix of tx.instructions) {
+    if (!allowed.has(ix.programId)) {
+      v.push(`program not allowed: ${ix.programId}`);
+      continue;
+    }
+    if (ix.programId === PROGRAMS.whirlpool) {
+      // Every Orca instruction must touch the chosen pool or the chosen position (close-position
+      // instructions only reference the position).
+      const refsPool = !policy.expectedPool || ix.accounts.includes(policy.expectedPool);
+      const refsPosition = policy.expectedPositionRefs?.some((r) => ix.accounts.includes(r)) ?? false;
+      if (!refsPool && !refsPosition) v.push("an Orca instruction references a different pool or position");
+      if (policy.expectedPositionRefs?.some((r) => ix.accounts.includes(r))) sawPositionRef = true;
+    }
+    if (ix.programId === PROGRAMS.token || ix.programId === PROGRAMS.token2022) {
+      const kind = ix.data[0];
+      if (kind === TOKEN_IX.approve || kind === TOKEN_IX.approveChecked || kind === TOKEN_IX.setAuthority) {
+        v.push("token approval or authority change is not allowed");
+      } else if (kind === TOKEN_IX.transfer || kind === TOKEN_IX.transferChecked) {
+        const dest = kind === TOKEN_IX.transfer ? ix.accounts[1] : ix.accounts[2];
+        const mint = kind === TOKEN_IX.transferChecked ? ix.accounts[1] : undefined;
+        const amount = u64(ix.data, 1);
+        if (dest && own.has(dest)) {
+          /* moving the user's own tokens between the user's own accounts */
+        } else if (dest && feeDest[dest]) {
+          const rule = feeDest[dest]!;
+          if (mint !== rule.mint) v.push("fee transfer must be a checked transfer of the expected token");
+          const total = (feeTotals.get(dest) ?? 0n) + amount;
+          feeTotals.set(dest, total);
+          if (total > rule.maxRaw) v.push(`fee transfer ${total} exceeds the allowed ${rule.maxRaw}`);
+          feeTransfers.push({ destination: dest, mint: rule.mint, amountRaw: amount });
+        } else {
+          v.push(`token transfer to an unknown account ${dest}`);
+        }
+      } else if (kind === TOKEN_IX.closeAccount) {
+        if (ix.accounts[1] !== policy.owner) v.push("closing a token account must return rent to your wallet");
+      }
+    }
+    if (ix.programId === PROGRAMS.system) {
+      const kind = (ix.data[0] ?? 0) | ((ix.data[1] ?? 0) << 8) | ((ix.data[2] ?? 0) << 16) | ((ix.data[3] ?? 0) << 24);
+      if (kind === 2) {
+        const dest = ix.accounts[1];
+        if (!dest || !own.has(dest)) v.push(`SOL transfer to an unknown account ${dest}`);
+      } else {
+        v.push(`system instruction ${kind} is not allowed`);
+      }
+    }
+  }
+  if (!sawPositionRef) v.push("no Orca instruction references the chosen position");
+  return { ok: v.length === 0, violations: v, feeTransfers };
+}
+
+export function base64ToBytesSafe(b64: string): Uint8Array {
+  if (typeof Buffer !== "undefined") return new Uint8Array(Buffer.from(b64, "base64"));
+  const bin = atob(b64);
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}

@@ -4,6 +4,9 @@ import { fileURLToPath } from "node:url";
 import { CoinGeckoClient, SolanaReader } from "@yield-ai-lp/core";
 import { createDeps, setDeps, type Deps } from "@/lib/deps";
 import { readEnv } from "@/lib/env";
+import { loadRecording, rpcKey } from "./rpc-recording";
+
+const RECORDING = loadRecording("solana-rpc-recording.json");
 
 const FIX = join(fileURLToPath(new URL(".", import.meta.url)), "../../fixtures");
 export const fx = <T = any>(n: string): T => JSON.parse(readFileSync(join(FIX, n), "utf8")) as T;
@@ -35,6 +38,7 @@ export interface Harness {
   accounts: Record<string, unknown>;
   cgRoutes: Array<[string | RegExp, () => { status?: number; body: unknown }]>;
   extra: Handler[];
+  useRecording: boolean;
 }
 
 export function cgFixtureRoutes(): Harness["cgRoutes"] {
@@ -66,6 +70,7 @@ export function makeHarness(envOverrides: Record<string, string> = {}): Harness 
     accounts: { ...ACCOUNTS },
     cgRoutes: cgFixtureRoutes(),
     extra: [],
+    useRecording: true,
   };
   const respond = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
   const cgFetch = (async (input: RequestInfo | URL) => {
@@ -84,6 +89,10 @@ export function makeHarness(envOverrides: Record<string, string> = {}): Harness 
     if (url.startsWith("https://rpc.test")) {
       const { method, params } = JSON.parse(String(init?.body));
       h.rpcCalls.push({ method, params });
+      const fn0 = h.rpc[method];
+      if (fn0) return respond(200, { jsonrpc: "2.0", id: 1, result: fn0(params) });
+      const key = rpcKey(method, params);
+      if (h.useRecording && key in RECORDING) return respond(200, { jsonrpc: "2.0", id: 1, result: RECORDING[key] });
       if (method === "getMultipleAccounts") {
         return respond(200, { jsonrpc: "2.0", id: 1, result: { context: { slot: 1 }, value: (params[0] as string[]).map((a) => h.accounts[a] ?? null) } });
       }

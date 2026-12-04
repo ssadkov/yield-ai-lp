@@ -1,7 +1,7 @@
-import { EXT, type MintAccount } from "./chain/accounts.js";
-import type { TokenInfo, TopHolder } from "./coingecko/types.js";
-import { POOL_GUARD_DEFAULTS, pegEntry } from "./config.js";
-import type { SourceKind } from "./types.js";
+import { EXT, type MintAccount } from "./chain/accounts";
+import type { TokenInfo, TopHolder } from "./coingecko/types";
+import { POOL_GUARD_DEFAULTS, pegEntry } from "./config";
+import type { SourceKind } from "./types";
 
 export type CheckLevel = "pass" | "warn" | "block" | "unknown";
 

@@ -42,32 +42,32 @@ assume BTC or a particular pool (cbBTC/USDC is only the default/demo).
 
 ## M2 — `server/` read endpoints
 
-- [ ] Next.js App Router project, `/api/v1/health`.
-- [ ] `GET /api/v1/pools/{address}` and `/volatility` with in-memory caching (pool 60 s,
+- [x] Next.js App Router project, `/api/v1/health`.
+- [x] `GET /api/v1/pools/{address}` and `/volatility` with in-memory caching (pool 60 s,
       OHLCV 10 min), `sources[]`, `asOf`, attribution.
-- [ ] `GET /api/v1/pools?token=…`, `/api/v1/pools/trending`, `/api/v1/tokens/{mint}/safety`
+- [x] `GET /api/v1/pools?token=…`, `/api/v1/pools/trending`, `/api/v1/tokens/{mint}/safety`
       (pool finder + token safety, SPEC §4.1 #1–2).
-- [ ] `POST /api/v1/plan` for any pool that passes the pool guard (validate input with zod).
-- [ ] `GET /api/v1/positions?owner=` ported from `reference/yieldai-orca/userPositions.route.ts`;
+- [x] `POST /api/v1/plan` for any pool that passes the pool guard (validate input with zod).
+- [x] `GET /api/v1/positions?owner=` ported from `reference/yieldai-orca/userPositions.route.ts`;
       USD prices from CoinGecko onchain token price (drop Jupiter). Add status, edge proximity,
       distance to each edge in %. All Orca positions of the wallet, any pool.
-- [ ] Route tests with mocked fetch/RPC using fixtures.
+- [x] Route tests with mocked fetch/RPC using fixtures.
 
 ## M3 — `server/` transaction builders
 
-- [ ] Shared builder: Solana RPC from env (`SOLANA_RPC_URL`), address-only signer, kit→web3
+- [x] Shared builder: Solana RPC from env (`SOLANA_RPC_URL`), address-only signer, kit→web3
       instruction conversion (from `reference/yieldai-orca/whirlpoolActions.ts`), compute budget,
       blockhash, base64 serialisation, `expiresAt`.
-- [ ] `POST /api/v1/tx/claim`, `/tx/close` (port, with ownership checks), including the Yield AI
+- [x] `POST /api/v1/tx/claim`, `/tx/close` (port, with ownership checks), including the Yield AI
       fee on collected trading fees (SPEC §8: transferChecked to the recipient's existing ATA,
       Memo `yield-ai-lp:fee:v1`, skip when ATA missing or share < $0.01, `FEE_BPS=0` → no fee
       instructions at all). Tests for each branch.
-- [ ] `POST /api/v1/tx/open`: both-token deposit with price bounds from the plan and slippage;
+- [x] `POST /api/v1/tx/open`: both-token deposit with price bounds from the plan and slippage;
       USDC-only deposit = Orca swap of the right share to cbBTC (SDK `swapInstructions`) then open —
       one tx if it fits 1232 bytes, else two ordered txs.
-- [ ] `POST /api/v1/tx/rebalance`: close → swap to the new ratio → open, ordered txs with a
+- [x] `POST /api/v1/tx/rebalance`: close → swap to the new ratio → open, ordered txs with a
       summary of expected amounts and costs.
-- [ ] Tests: build against fixtures / mocked RPC; assert signer = owner, fee payer = owner,
+- [x] Tests: build against fixtures / mocked RPC; assert signer = owner, fee payer = owner,
       only allowlisted programs, size limits. No mainnet sends from this environment.
 
 ## M4 — `app/` screens and wallet flow

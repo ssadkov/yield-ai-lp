@@ -1,4 +1,4 @@
-import type { WithAssumptions } from "../types.js";
+import type { WithAssumptions } from "../types";
 
 /** L_pos / (L_active + L_pos) as a float. */
 export function liquidityShare(liquidityPos: bigint, liquidityActive: bigint): number {

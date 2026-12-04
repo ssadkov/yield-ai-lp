@@ -1,4 +1,4 @@
-import type { Candle, Source } from "../types.js";
+import type { Candle, Source } from "../types";
 
 export type CoinGeckoPlan = "pro" | "demo" | "none";
 

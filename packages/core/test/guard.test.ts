@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { decodeMint, parseTokenInfo, poolGuard, tokenSafety } from "../src/index.js";
-import { CBBTC, fixture, fixtureAccount, USDC } from "./fixtures.js";
+import { decodeMint, parseTokenInfo, poolGuard, tokenSafety } from "../src/index";
+import { CBBTC, fixture, fixtureAccount, USDC } from "./fixtures";
 
 const info = parseTokenInfo(fixture("coingecko-onchain-token-info-cbbtc.json"));
 

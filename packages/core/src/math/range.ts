@@ -4,7 +4,7 @@ import {
   tickIndexToPrice,
   isTickIndexInBounds,
 } from "@orca-so/whirlpools-core";
-import type { WithAssumptions } from "../types.js";
+import type { WithAssumptions } from "../types";
 
 /** Expected days until price first leaves a symmetric log range of half-width w: (w/σ_daily)². */
 export function expectedDaysInRange(halfWidthLog: number, sigmaDaily: number): number {

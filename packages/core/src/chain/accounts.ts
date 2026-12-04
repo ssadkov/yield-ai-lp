@@ -2,7 +2,7 @@
  * Decoders for Orca Whirlpool and SPL mint accounts. Offsets ported from
  * reference/yieldai-orca/userPositions.route.ts (pre-2026-12-01 Yield AI code).
  */
-import { base58Encode } from "./base58.js";
+import { base58Encode } from "./base58";
 
 export const WHIRLPOOL_PROGRAM_ID = "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc";
 export const TOKEN_PROGRAM_ID = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";

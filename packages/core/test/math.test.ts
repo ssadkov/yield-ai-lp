@@ -16,8 +16,8 @@ import {
   volatilityFromCandles,
   widthPctToLog,
   type Candle,
-} from "../src/index.js";
-import { fixture } from "./fixtures.js";
+} from "../src/index";
+import { fixture } from "./fixtures";
 
 const SQRT_PRICE = 403504023526541976183n; // Orca fixture, price ≈ 47847
 const PRICE = 47847.1742380753;

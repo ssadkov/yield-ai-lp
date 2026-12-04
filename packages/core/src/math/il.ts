@@ -1,6 +1,6 @@
 import { tickIndexToPrice } from "@orca-so/whirlpools-core";
-import { amountsForLiquidity, rawToUi, sqrtPriceFromPrice } from "./liquidity.js";
-import type { WithAssumptions } from "../types.js";
+import { amountsForLiquidity, rawToUi, sqrtPriceFromPrice } from "./liquidity";
+import type { WithAssumptions } from "../types";
 
 export interface Scenario {
   label: string;

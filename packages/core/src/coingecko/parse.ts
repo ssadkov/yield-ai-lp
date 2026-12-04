@@ -1,5 +1,5 @@
-import type { Candle } from "../types.js";
-import type { OhlcvSeries, PoolMarket, TokenInfo, TopHolder, Trade, SimplePrice, CoinByContract } from "./types.js";
+import type { Candle } from "../types";
+import type { OhlcvSeries, PoolMarket, TokenInfo, TopHolder, Trade, SimplePrice, CoinByContract } from "./types";
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
