@@ -1,5 +1,5 @@
 {
-  "name": "app",
+  "name": "yield-ai-lp-app",
   "scripts": {
     "android": "expo run:android",
     "android:build": "expo prebuild -p android",
