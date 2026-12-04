@@ -197,7 +197,8 @@ Notifications: `expo-notifications`; a notification carries a deep link
 Before asking the wallet to sign, the app checks every transaction returned by the server:
 the user is the only signer and the fee payer; only allowlisted programs appear (Orca Whirlpool
 `whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc`, SPL Token, Token-2022, Associated Token, System,
-Compute Budget, Memo); size ≤ 1232 bytes; the pool and position in the instructions match what the
+Compute Budget, Memo); token transfers only to the pinned Yield AI fee recipient within the
+pinned share (§8); size ≤ 1232 bytes; the pool and position in the instructions match what the
 user chose. Signed bytes are written to a local journal before sending, and an unresolved send
 blocks new actions until it is resolved — never sign the same intent twice.
 
