@@ -11,7 +11,7 @@ import { checkResponse, type CheckedTx } from '@/lib/tx-check'
 import { generateDeviceKey, type DeviceKey } from '@/lib/sign'
 import { executeSigned, resolveEntry } from '@/lib/execute'
 import { journal } from '@/lib/use-journal'
-import { sendRawTransaction, signatureStatuses, waitForConfirmation } from '@/lib/rpc'
+import { readAccounts, sendRawTransaction, signatureStatuses, waitForConfirmation } from '@/lib/rpc'
 import type { JournalEntry } from '@/lib/journal'
 import type { TxResponse } from '@/lib/types'
 
@@ -88,6 +88,7 @@ export default function Review() {
         positionMints: [...intent.positionMints, ...(k ? [k.address] : [])],
         extraSigners: k ? [k.address] : [],
         collectedRaw,
+        readAccounts: (a) => readAccounts(a),
       })
       setRes(r)
       setChecked(c)

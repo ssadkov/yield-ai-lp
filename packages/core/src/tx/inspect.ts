@@ -39,6 +39,8 @@ export interface ParsedTransaction {
   message: Uint8Array;
   /** Offset of the message inside the wire bytes. */
   messageOffset: number;
+  /** Static keys the message marks writable. */
+  writable: string[];
 }
 
 function readCompactU16(buf: Uint8Array, offset: number): [number, number] {
@@ -69,7 +71,9 @@ export function parseTransaction(wire: Uint8Array): ParsedTransaction {
     o += 1;
   }
   const numRequiredSignatures = wire[o]!;
-  o += 3; // + readonly signed, readonly unsigned
+  const numReadonlySigned = wire[o + 1]!;
+  const numReadonlyUnsigned = wire[o + 2]!;
+  o += 3;
   const [keyCount, s2] = readCompactU16(wire, o);
   o += s2;
   const staticKeys: string[] = [];
@@ -119,6 +123,9 @@ export function parseTransaction(wire: Uint8Array): ParsedTransaction {
     addressTableLookups,
     message: wire.slice(messageOffset),
     messageOffset,
+    writable: staticKeys.filter((_, i) =>
+      i < numRequiredSignatures ? i < numRequiredSignatures - numReadonlySigned : i < staticKeys.length - numReadonlyUnsigned
+    ),
   };
 }
 
@@ -141,6 +148,14 @@ export interface TxPolicy {
   expectedPool?: string;
   /** If set, at least one Whirlpool instruction must reference this position mint or its PDA. */
   expectedPositionRefs?: string[];
+  /**
+   * Accounts the device itself knows (pool vaults read on-chain, the owner's position token
+   * accounts). Writable accounts in Orca instructions must be known, owned by the owner, owned by
+   * the Whirlpool program, or not exist yet (`accountOwners[a] === null`).
+   */
+  knownAccounts?: string[];
+  /** Owner program of accounts, read by the device from its own RPC (null = account does not exist). */
+  accountOwners?: Record<string, string | null>;
   maxBytes?: number;
 }
 
@@ -150,7 +165,9 @@ export interface TxCheckResult {
   feeTransfers: Array<{ destination: string; mint: string; amountRaw: bigint }>;
 }
 
-const TOKEN_IX = { transfer: 3, approve: 4, setAuthority: 6, closeAccount: 9, transferChecked: 12, approveChecked: 13 } as const;
+const TOKEN_IX = { transfer: 3, approve: 4, setAuthority: 6, closeAccount: 9, transferChecked: 12, approveChecked: 13, syncNative: 17 } as const;
+/** Token instructions a transaction from our server may contain at the top level. */
+const TOKEN_IX_ALLOWED = new Set<number>([TOKEN_IX.transfer, TOKEN_IX.closeAccount, TOKEN_IX.transferChecked, TOKEN_IX.syncNative]);
 
 /** SPEC §7: owner is the only signer (plus device-made keys) and the fee payer; allowlisted programs; fee transfers only to the pinned recipient within the pinned share; size limit. */
 export function checkTransaction(tx: ParsedTransaction, policy: TxPolicy): TxCheckResult {
@@ -169,6 +186,15 @@ export function checkTransaction(tx: ParsedTransaction, policy: TxPolicy): TxChe
   if (tx.addressTableLookups > 0) v.push("address lookup tables are not allowed");
 
   let sawPositionRef = !policy.expectedPositionRefs || policy.expectedPositionRefs.length === 0;
+  const writable = new Set(tx.writable);
+  const trusted = new Set<string>([
+    policy.owner,
+    ...(policy.extraSigners ?? []),
+    ...(policy.ownDestinations ?? []),
+    ...(policy.knownAccounts ?? []),
+    ...(policy.expectedPositionRefs ?? []),
+    ...(policy.expectedPool ? [policy.expectedPool] : []),
+  ]);
   for (const ix of tx.instructions) {
     if (!allowed.has(ix.programId)) {
       v.push(`program not allowed: ${ix.programId}`);
@@ -181,11 +207,21 @@ export function checkTransaction(tx: ParsedTransaction, policy: TxPolicy): TxChe
       const refsPosition = policy.expectedPositionRefs?.some((r) => ix.accounts.includes(r)) ?? false;
       if (!refsPool && !refsPosition) v.push("an Orca instruction references a different pool or position");
       if (policy.expectedPositionRefs?.some((r) => ix.accounts.includes(r))) sawPositionRef = true;
+      if (policy.accountOwners) {
+        for (const a of ix.accounts) {
+          if (!writable.has(a) || trusted.has(a)) continue;
+          const o = policy.accountOwners[a];
+          if (o === null || o === PROGRAMS.whirlpool) continue;
+          v.push(o === undefined ? `Orca instruction writes to an unchecked account ${a}` : `Orca instruction writes to a foreign account ${a}`);
+        }
+      }
     }
     if (ix.programId === PROGRAMS.token || ix.programId === PROGRAMS.token2022) {
       const kind = ix.data[0];
       if (kind === TOKEN_IX.approve || kind === TOKEN_IX.approveChecked || kind === TOKEN_IX.setAuthority) {
         v.push("token approval or authority change is not allowed");
+      } else if (kind === undefined || !TOKEN_IX_ALLOWED.has(kind)) {
+        v.push(`token instruction ${kind} is not allowed`);
       } else if (kind === TOKEN_IX.transfer || kind === TOKEN_IX.transferChecked) {
         const dest = kind === TOKEN_IX.transfer ? ix.accounts[1] : ix.accounts[2];
         const mint = kind === TOKEN_IX.transferChecked ? ix.accounts[1] : undefined;

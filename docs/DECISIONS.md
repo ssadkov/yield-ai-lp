@@ -105,3 +105,12 @@ One entry per decision: date, decision, why, how to revert. Owner decisions are 
   synthetic bytes plus a real non-SGT Token-2022 mint. SKR mint `SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3`
   (docs.solanamobile.com; owner and 6 decimals checked on-chain). Shown as a badge + SKR price
   (CoinGecko onchain token price) on Home.
+- 2026-12-05 — **Redirect protection in the phone-side check (SPEC §7 "pool and position
+  match").** Found in self-review: Orca collect/withdraw/swap instructions name their destination
+  token accounts, so a compromised server could pay the user's tokens to someone else inside an
+  instruction the user signs. The app now reads the pool account itself (vaults), derives the
+  oracle and position token accounts, and asks its own RPC for the owner program of every other
+  writable account in Orca instructions: allowed only if it is the user's, a vault, a position
+  account, owned by the Whirlpool program, or does not exist; anything else (e.g. another
+  wallet's token account) blocks signing, and an RPC failure blocks rather than skips. Token
+  instructions are limited to transfer / transferChecked / closeAccount / syncNative.

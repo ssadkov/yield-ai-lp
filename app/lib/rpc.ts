@@ -61,3 +61,19 @@ export function getTransaction(signature: string, f?: FetchFn) {
     f,
   )
 }
+
+/** Raw accounts (owner + data) from the phone's own RPC, for the transaction check. */
+export async function readAccounts(
+  addrs: string[],
+  f?: FetchFn,
+): Promise<Array<{ owner: string; data: Uint8Array } | null>> {
+  const r = await rpc<{ value: Array<{ owner: string; data: [string, string] } | null> }>(
+    'getMultipleAccounts',
+    [addrs, { encoding: 'base64', commitment: 'confirmed' }],
+    undefined,
+    f,
+  )
+  return r.value.map((v) =>
+    v ? { owner: v.owner, data: Uint8Array.from(atob(v.data[0]), (c) => c.charCodeAt(0)) } : null,
+  )
+}
