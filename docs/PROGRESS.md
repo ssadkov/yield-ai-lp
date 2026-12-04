@@ -94,3 +94,18 @@ issues, next.
 - [~] Not verifiable here: MWA connect/sign on a device or emulator, push token registration,
   notification tap, sending to mainnet. APK not built (needs EAS or Android SDK).
 - Next: M5b AI assistant.
+
+## 2026-12-05 23:05 UTC — M5b AI assistant
+
+- See `docs/AI_REUSE.md` (copied / adapted / new, with origin files and commit). Server: sign-in
+  challenge + session (Ed25519 over a SIWS-style text the app builds itself), `/ai/status`,
+  `/ai/chat` proxy (policy, allowance, provider key, no body logging); fee credits counted from
+  memo-tagged fee transfers. App: tools calling this server (results carry sources), agent loop,
+  chat screen with starter questions, action cards → Plan / Position → Review & sign, allowance
+  line, honest "standard mode · not end-to-end encrypted" badge; `e2ee.ts` ported (unused).
+- Verified: server 62 tests (11 AI: real Ed25519 sign-in, forged tag, wrong signer, policy
+  refusals, allowance 402, fee credits from a mocked memo tx), app 54 tests (E2EE round trip,
+  HKDF parity with WebCrypto, agent loop, tool validation, sign-in client), tsc clean.
+- [~] Unverified: real AI provider (no key), MWA signMessage on a device, E2EE (attestation not
+  ported — UI says standard mode).
+- Next: M6 docs.

@@ -97,17 +97,17 @@ assume BTC or a particular pool (cbBTC/USDC is only the default/demo).
 
 ## M5b — AI assistant (SPEC §9; reuse github.com/ssadkov/yield-ai-agent)
 
-- [ ] Read yield-ai-agent (README, `src/lib/advisor/`, `src/lib/credits/`) — WebFetch the raw
+- [x] Read yield-ai-agent (README, `src/lib/advisor/`, `src/lib/credits/`) — WebFetch the raw
       files from GitHub; write `docs/AI_REUSE.md`: what is copied, what is adapted, what is new.
-- [ ] Server: AI proxy route modelled on `nearProxy.ts` + `proxyPolicy.ts` (forwards, adds the
+- [x] Server: AI proxy route modelled on `nearProxy.ts` + `proxyPolicy.ts` (forwards, adds the
       key, enforces policy and allowance; never logs message bodies); provider via env; mocked
       provider in tests.
-- [ ] Core/app: tool definitions and handlers (SPEC §9 list) calling this server's API; tool
+- [x] Core/app: tool definitions and handlers (SPEC §9 list) calling this server's API; tool
       results carry `sources[]`.
-- [ ] App: chat screen with starter questions, action cards that open Review & sign, privacy
+- [~] App: chat screen with starter questions, action cards that open Review & sign, privacy
       badge that is honest about the mode; E2EE port of `e2ee.ts` (mark `[~]` if it cannot be
       verified without a key).
-- [ ] Credits: sign-in by `signMessage`, free daily allowance, credits from fees paid (memo
+- [~] Credits: sign-in by `signMessage`, free daily allowance, credits from fees paid (memo
       `yield-ai-lp:fee:v1`), shown under the chat.
 
 ## M6 — Submission docs

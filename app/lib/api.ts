@@ -59,6 +59,8 @@ export function createApi(base: string = AppConfig.apiBase, fetchFn: FetchFn = (
       widthPct?: number
       targetDays?: number
     }) => post<PlanResponse>('/api/v1/plan', body),
+    tokenSafety: (mint: string) =>
+      call<{ safety: import('./types').TokenSafety } & import('./types').Meta>(`/api/v1/tokens/${mint}/safety`),
     positions: (owner: string) => call<PositionsResponse>(`/api/v1/positions?owner=${owner}`),
     txOpen: (body: Record<string, unknown>) => post<TxResponse>('/api/v1/tx/open', body),
     txClaim: (body: { owner: string; positionMint: string }) => post<TxResponse>('/api/v1/tx/claim', body),

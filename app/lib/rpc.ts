@@ -50,3 +50,14 @@ export async function waitForConfirmation(
   }
   return 'timeout'
 }
+
+/** jsonParsed transaction for the assistant's explain_transaction tool. */
+export function getTransaction(signature: string, f?: FetchFn) {
+  if (!/^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(signature)) return Promise.reject(new Error('Not a transaction signature'))
+  return rpc<unknown>(
+    'getTransaction',
+    [signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'confirmed' }],
+    undefined,
+    f,
+  )
+}
