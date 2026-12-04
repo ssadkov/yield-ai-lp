@@ -23,7 +23,9 @@ export const ALERT_DEFAULTS = {
 
 export type PegTarget =
   | { kind: "usd"; value: 1 }
-  | { kind: "coin"; coingeckoId: string; note?: string };
+  | { kind: "coin"; coingeckoId: string; note?: string }
+  /** Liquid staking token: worth `of` × an exchange rate that grows; no peg alert until the rate is read on-chain. */
+  | { kind: "lst"; of: string };
 
 export interface PegEntry {
   mint: string;
@@ -34,17 +36,19 @@ export interface PegEntry {
 }
 
 /**
- * Mint → CoinGecko coin id and peg target. Extend here; nothing else in the code knows about
+ * Mint → CoinGecko coin id (each verified with CoinGecko onchain token info, 2026-12-05) and peg target. Extend here; nothing else in the code knows about
  * specific tokens. LSTs (value = SOL × exchange rate) are listed without a peg target until the
  * rate is read on-chain.
  */
 export const PEG_MAP: PegEntry[] = [
   { mint: "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij", symbol: "cbBTC", coingeckoId: "coinbase-wrapped-btc", target: { kind: "coin", coingeckoId: "bitcoin" } },
-  { mint: "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh", symbol: "WBTC", coingeckoId: "wrapped-bitcoin", target: { kind: "coin", coingeckoId: "bitcoin" } },
+  { mint: "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh", symbol: "WBTC", coingeckoId: "wrapped-btc-wormhole", target: { kind: "coin", coingeckoId: "bitcoin" } },
   { mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", symbol: "USDC", coingeckoId: "usd-coin", target: { kind: "usd", value: 1 } },
   { mint: "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", symbol: "USDT", coingeckoId: "tether", target: { kind: "usd", value: 1 } },
   { mint: "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo", symbol: "PYUSD", coingeckoId: "paypal-usd", target: { kind: "usd", value: 1 } },
   { mint: "USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA", symbol: "USDS", coingeckoId: "usds", target: { kind: "usd", value: 1 } },
+  { mint: "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So", symbol: "mSOL", coingeckoId: "msol", target: { kind: "lst", of: "solana" } },
+  { mint: "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn", symbol: "JitoSOL", coingeckoId: "jito-staked-sol", target: { kind: "lst", of: "solana" } },
   { mint: "So11111111111111111111111111111111111111112", symbol: "SOL", coingeckoId: "solana", target: { kind: "coin", coingeckoId: "solana", note: "wrapped SOL = SOL" } },
 ];
 

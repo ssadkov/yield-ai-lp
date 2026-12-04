@@ -26,6 +26,7 @@ export async function pegSignals(deps: Deps, mints: string[]): Promise<PegSignal
   const entries = Array.from(new Set(mints))
     .map((m) => pegEntry(m))
     .filter((e): e is NonNullable<typeof e> => !!e)
+    .filter((e) => e.target.kind !== "lst")
     .filter((e) => !(e.target.kind === "coin" && e.target.coingeckoId === e.coingeckoId));
   if (entries.length === 0) return [];
   const ids = new Set<string>();
@@ -37,9 +38,11 @@ export async function pegSignals(deps: Deps, mints: string[]): Promise<PegSignal
   if (!r.ok) return [];
   return entries.flatMap((e) => {
     const p = r.data[e.coingeckoId]?.usd;
-    const t = e.target.kind === "usd" ? 1 : r.data[e.target.coingeckoId]?.usd;
+    const tgt = e.target;
+    if (tgt.kind === "lst") return [];
+    const t = tgt.kind === "usd" ? 1 : r.data[tgt.coingeckoId]?.usd;
     if (!p || !t) return [];
-    return [{ mint: e.mint, symbol: e.symbol, deviationPct: (p / t - 1) * 100, targetLabel: e.target.kind === "usd" ? "$1" : e.target.coingeckoId }];
+    return [{ mint: e.mint, symbol: e.symbol, deviationPct: (p / t - 1) * 100, targetLabel: tgt.kind === "usd" ? "$1" : tgt.coingeckoId }];
   });
 }
 
