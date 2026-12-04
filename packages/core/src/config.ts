@@ -1,0 +1,58 @@
+/** Single place for the default pool, pool-guard minimums and the peg map (SPEC §4.3, §4.1 #6). */
+
+export const DEFAULT_POOL = {
+  address: "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM",
+  label: "cbBTC/USDC",
+  note: "Default and demo pool (fee 0.04 %, tick spacing 4). Any Orca Whirlpool is supported.",
+} as const;
+
+export const POOL_GUARD_DEFAULTS = {
+  minTvlUsd: 50_000,
+  minVolume24hUsd: 10_000,
+} as const;
+
+export const ALERT_DEFAULTS = {
+  nearEdgeThreshold: 0.25,
+  pegDeviationPct: 0.5,
+  /** Realised σ of the last hours ≥ this multiple of the planning σ → volatility spike. */
+  volSpikeRatio: 2,
+  /** CoinGecko h6 volume run-rate below this share of h24 → fee APR drop. */
+  feeDropRatio: 0.5,
+  cooldownMinutes: 60,
+} as const;
+
+export type PegTarget =
+  | { kind: "usd"; value: 1 }
+  | { kind: "coin"; coingeckoId: string; note?: string };
+
+export interface PegEntry {
+  mint: string;
+  symbol: string;
+  /** CoinGecko coin id of this token (for simple/price). */
+  coingeckoId: string;
+  target: PegTarget;
+}
+
+/**
+ * Mint → CoinGecko coin id and peg target. Extend here; nothing else in the code knows about
+ * specific tokens. LSTs (value = SOL × exchange rate) are listed without a peg target until the
+ * rate is read on-chain.
+ */
+export const PEG_MAP: PegEntry[] = [
+  { mint: "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij", symbol: "cbBTC", coingeckoId: "coinbase-wrapped-btc", target: { kind: "coin", coingeckoId: "bitcoin" } },
+  { mint: "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh", symbol: "WBTC", coingeckoId: "wrapped-bitcoin", target: { kind: "coin", coingeckoId: "bitcoin" } },
+  { mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", symbol: "USDC", coingeckoId: "usd-coin", target: { kind: "usd", value: 1 } },
+  { mint: "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", symbol: "USDT", coingeckoId: "tether", target: { kind: "usd", value: 1 } },
+  { mint: "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo", symbol: "PYUSD", coingeckoId: "paypal-usd", target: { kind: "usd", value: 1 } },
+  { mint: "USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA", symbol: "USDS", coingeckoId: "usds", target: { kind: "usd", value: 1 } },
+  { mint: "So11111111111111111111111111111111111111112", symbol: "SOL", coingeckoId: "solana", target: { kind: "coin", coingeckoId: "solana", note: "wrapped SOL = SOL" } },
+];
+
+export function pegEntry(mint: string): PegEntry | undefined {
+  return PEG_MAP.find((p) => p.mint === mint);
+}
+
+/** Tokens whose USD value is (meant to be) ~$1 — used for wording only, never for maths. */
+export function isUsdStable(mint: string): boolean {
+  return pegEntry(mint)?.target.kind === "usd";
+}
