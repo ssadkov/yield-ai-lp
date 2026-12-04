@@ -1,7 +1,8 @@
 # Yield AI LP — product and technical spec
 
 Status: draft 2026-12-05. Owner: Yield AI. Hackathon target: Long Tail (CoinGecko API × Superteam),
-track **Seeker Mobile Apps**, build window 2026-12-01 … 2026-12-15, results 2026-12-22.
+track **Seeker Mobile Apps**, build window 2026-12-01 … **2026-12-15 23:59 UTC** (submission deadline on
+Superteam Earn), results 2026-12-22. Complimentary CoinGecko Analyst access until 2026-12-31.
 
 ## 1. What it is
 
@@ -208,7 +209,8 @@ Owner decision 2026-12-05: when the user claims (or closes/rebalances, which als
 a share of the **collected trading fees** goes to Yield AI in the same transaction. Principal and
 Orca reward emissions are never touched.
 
-- Config (server env): `FEE_BPS` (owner sets the rate; until set, 0 = no fee instruction at all),
+- Config (server env): `FEE_BPS` = **1000 (10 %, owner decision 2026-12-05)**; the fee is active only
+  when `FEE_BPS > 0` and `FEE_RECIPIENT` is set (no recipient yet → no fee instructions),
   `FEE_RECIPIENT` (Yield AI wallet; the fee goes to its associated token account for each token).
 - Transaction layout: Orca harvest/close instructions first, then for each fee token with a
   non-zero share: `transferChecked` from the user's ATA to the recipient's ATA, amount =

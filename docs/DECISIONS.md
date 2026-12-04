@@ -10,6 +10,7 @@ One entry per decision: date, decision, why, how to revert. Owner decisions are 
   pool state comes from the chain; the Orca API is an optional cross-check.
 - 2026-12-05 (owner) — Yield AI takes a share of the collected trading fees on claim / close /
   rebalance, in the same transaction (SPEC §8). The fee funds the AI assistant (SPEC §9).
-  **Rate not set yet**: `FEE_BPS` defaults to 0 (no fee instructions) until the owner sets it.
+  **Rate: 10 % (`FEE_BPS=1000`), set by the owner 2026-12-05.** The fee is active only when both
+  `FEE_BPS > 0` and `FEE_RECIPIENT` are set; the recipient address is not chosen yet.
 - 2026-12-05 (owner) — Add the AI assistant by reusing the Yield AI private advisor
   (github.com/ssadkov/yield-ai-agent).
