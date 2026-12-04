@@ -63,6 +63,11 @@ export default function PoolScreen() {
           </Text>
         )}
         {crossCheck?.apr24hPct ? <KV k="Orca API fee APR (cross-check)" v={pct(crossCheck.apr24hPct, 0)} /> : null}
+        {pool.data.priceCheck?.text ? (
+          <Text style={[s.small, { color: colors.warn }]} accessibilityRole="alert">
+            {pool.data.priceCheck.text}
+          </Text>
+        ) : null}
         <CoinGeckoAttribution attribution={pool.data.attribution} />
       </Card>
 

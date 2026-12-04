@@ -222,6 +222,30 @@ export async function loadPoolOverview(deps: Deps, address: string): Promise<Poo
   };
 }
 
+/**
+ * Stale-price guard: on-chain price (authority) vs CoinGecko's price of token A in token B.
+ * A gap above `maxGapPct` means one of them is stale or the pool is being moved; the UI warns.
+ */
+export function priceCheck(ctx: PoolContext, maxGapPct = 2) {
+  if (!ctx.market.ok) return null;
+  const m = ctx.market.data;
+  const q = m.basePriceInQuote;
+  let cg: number | null = null;
+  if (q && q > 0) {
+    if (m.baseMint === ctx.tokenA.mint && m.quoteMint === ctx.tokenB.mint) cg = q;
+    else if (m.baseMint === ctx.tokenB.mint && m.quoteMint === ctx.tokenA.mint) cg = 1 / q;
+  }
+  if (cg === null || !(ctx.price > 0)) return null;
+  const gapPct = (cg / ctx.price - 1) * 100;
+  return {
+    onchain: ctx.price,
+    coingecko: cg,
+    gapPct,
+    stale: Math.abs(gapPct) > maxGapPct,
+    text: Math.abs(gapPct) > maxGapPct ? `CoinGecko's price differs from the on-chain price by ${gapPct.toFixed(1)} %; market numbers may be stale.` : null,
+  };
+}
+
 export function serialisePool(ctx: PoolContext) {
   const w = ctx.whirlpool;
   return {

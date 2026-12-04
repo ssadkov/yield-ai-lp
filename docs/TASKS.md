@@ -128,6 +128,6 @@ assume BTC or a particular pool (cbBTC/USDC is only the default/demo).
 - [~] Seeker extras: detect Seeker Genesis Token holding and show a badge; SKR price card.
 - [ ] dApp Store readiness checklist (`docs/DAPP_STORE.md`): icons, screenshots list, release
       signing notes, privacy text.
-- [ ] Hardening: input fuzzing on `/plan`, RPC failure paths, stale-price guards, rate-limit
+- [x] Hardening: input fuzzing on `/plan`, RPC failure paths, stale-price guards, rate-limit
       handling, error UX copy.
 - [ ] Accessibility and empty/loading/error states on every screen.

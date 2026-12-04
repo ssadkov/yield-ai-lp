@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { CoinGeckoClient, SolanaReader } from "@yield-ai-lp/core";
 import { createDeps, setDeps, type Deps } from "@/lib/deps";
 import { readEnv } from "@/lib/env";
+import { resetRateLimits } from "@/lib/rate-limit";
 import { loadRecording, rpcKey } from "./rpc-recording";
 
 const RECORDING = loadRecording("solana-rpc-recording.json");
@@ -62,6 +63,7 @@ export function cgFixtureRoutes(): Harness["cgRoutes"] {
 }
 
 export function makeHarness(envOverrides: Record<string, string> = {}): Harness {
+  resetRateLimits();
   const h: Harness = {
     deps: undefined as unknown as Deps,
     cgCalls: [],

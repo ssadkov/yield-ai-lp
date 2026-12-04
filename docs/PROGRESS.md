@@ -109,3 +109,12 @@ issues, next.
 - [~] Unverified: real AI provider (no key), MWA signMessage on a device, E2EE (attestation not
   ported — UI says standard mode).
 - Next: M6 docs.
+
+## 2026-12-05 23:25 UTC — Stretch: Seeker extras, position insight, hardening
+
+- Seeker Genesis Token badge (official group-membership check, re-implemented) + SKR price;
+  position "why did it move?" (CoinGecko pool change, underlying coin 24 h change, large trades)
+  and 24 h range health (hours in range, fee estimate vs projection); stale-price guard (on-chain
+  vs CoinGecko gap > 2 % → warning in pool overview and plan risk lines); per-IP rate limit on
+  /plan, /tx/*, /ai/chat; seeded /plan fuzz test (never 500).
+- Verified: core 49, server 69, app tsc clean. [~] SGT detection not tried on a real SGT wallet.

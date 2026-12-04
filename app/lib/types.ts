@@ -71,6 +71,7 @@ export interface PoolOverview extends Meta {
   marketError: { reason: string; message: string } | null
   guard: PoolGuard
   crossCheck: { label: string; apr24hPct: number | null } | null
+  priceCheck?: { onchain: number; coingecko: number; gapPct: number; stale: boolean; text: string | null } | null
 }
 
 export interface FinderRow {

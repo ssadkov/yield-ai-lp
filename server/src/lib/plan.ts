@@ -16,7 +16,7 @@ import {
 } from "@yield-ai-lp/core";
 import type { Deps } from "./deps";
 import { HttpError } from "./http";
-import { loadPoolOverview, serialisePool } from "./pool";
+import { loadPoolOverview, priceCheck, serialisePool } from "./pool";
 import { loadHistory, volatilitySummary } from "./history";
 
 const positive = z.number().finite().positive();
@@ -147,6 +147,9 @@ export async function buildPlan(deps: Deps, input: PlanInputT) {
     `Expected time in range is an estimate (~${fmt(days, 1)} days) from ${windowDays}-day CoinGecko volatility; price can leave the range in hours.`,
   ];
 
+  const pc = priceCheck(ctx);
+  if (pc?.text) risk.unshift(pc.text);
+
   const sources: Source[] = [
     ...overview.sources,
     history.source,
@@ -189,6 +192,7 @@ export async function buildPlan(deps: Deps, input: PlanInputT) {
       backtest,
       scenarios,
       risk,
+      priceCheck: pc,
     },
     sources,
   };

@@ -1,4 +1,5 @@
 import { getDeps } from "@/lib/deps";
+import { rateLimit } from "@/lib/rate-limit";
 import { fail, handle, HttpError, json } from "@/lib/http";
 import { allowanceFor, consume } from "@/lib/ai/credits";
 import { checkStandardBody } from "@/lib/ai/policy";
@@ -14,6 +15,7 @@ export const maxDuration = 60;
  */
 export async function POST(req: Request) {
   return handle(async () => {
+    rateLimit(req, "ai", 30);
     const deps = getDeps();
     const wallet = requireWallet(req, deps);
     const { baseUrl, apiKey } = deps.env.ai;
