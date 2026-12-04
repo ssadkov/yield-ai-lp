@@ -13,8 +13,8 @@ Read `docs/SPEC.md` (what and why), then `docs/TASKS.md` (order of work), then t
    tested, never broadcast. Do not create cloud resources.
 4. **No invented data.** If an API is unreachable, use `fixtures/` and label the output as fixture
    data. Never hard-code a number that pretends to be live.
-5. **No fee to Yield AI, no telemetry, no analytics** unless the owner decides it in writing
-   (`docs/DECISIONS.md` entry by the owner).
+5. **No telemetry, no analytics.** The only Yield AI fee is the one in SPEC §8, exactly as
+   specified there (rate from `FEE_BPS`, never hard-coded; recipient pinned in the app).
 6. **Do not edit `reference/`** — it is ported code kept for provenance. Copy from it into
    `server/` and adapt there.
 7. **Small commits, push often.** One task or sub-task per commit, message says what changed and

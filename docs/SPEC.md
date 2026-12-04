@@ -201,7 +201,62 @@ Compute Budget, Memo); size ≤ 1232 bytes; the pool and position in the instruc
 user chose. Signed bytes are written to a local journal before sending, and an unresolved send
 blocks new actions until it is resolved — never sign the same intent twice.
 
-## 8. Hackathon submission requirements (from the track page, 2026-12-05)
+## 8. Yield AI fee on claimed LP fees
+
+Owner decision 2026-12-05: when the user claims (or closes/rebalances, which also collects fees),
+a share of the **collected trading fees** goes to Yield AI in the same transaction. Principal and
+Orca reward emissions are never touched.
+
+- Config (server env): `FEE_BPS` (owner sets the rate; until set, 0 = no fee instruction at all),
+  `FEE_RECIPIENT` (Yield AI wallet; the fee goes to its associated token account for each token).
+- Transaction layout: Orca harvest/close instructions first, then for each fee token with a
+  non-zero share: `transferChecked` from the user's ATA to the recipient's ATA, amount =
+  floor(quoted fee owed × FEE_BPS / 10 000), then one Memo instruction `yield-ai-lp:fee:v1`
+  (so fees paid per wallet can be counted from chain later). Fees only grow between quote and
+  execution, so the transfer never exceeds what the harvest just delivered.
+- If the recipient's ATA for a token does not exist, **skip the fee for that token** (never make
+  the user pay rent for our account). Skip shares worth < $0.01 (CoinGecko price).
+- The app pins `EXPO_PUBLIC_FEE_RECIPIENT` and `EXPO_PUBLIC_FEE_BPS_MAX` at build time and its
+  transaction check (§7) allows a token transfer **only** to that recipient's ATA and only up to
+  that share of the quoted fees — a compromised server cannot redirect or inflate it. The review
+  screen shows the fee line in plain words: "Yield AI fee: 0.42 USDC (X % of the fees you claim) —
+  this pays for your AI assistant."
+- README states the fee and how to verify it on chain.
+
+## 9. AI assistant (reuse of the Yield AI private advisor)
+
+Yield AI already runs a private advisor at yieldai.app/agent — public repo
+https://github.com/ssadkov/yield-ai-agent (MIT): NEAR AI Cloud models in a TEE, end-to-end
+encrypted (client encrypts to the enclave key with `@noble/curves` + `@noble/ciphers`, our server
+only forwards ciphertext and adds the API key), tools that read live data, an agent that proposes
+and never signs, and AI credits funded by the fee on the user's yield. **Reuse that design here;
+copy files with attribution instead of re-inventing.** Read its README, `src/lib/advisor/`
+(`e2ee.ts`, `runTurn.ts`, `tools.ts`, `nearProxy.ts`, `proxyPolicy.ts`, `models.ts`) and
+`src/lib/credits/` first.
+
+- **What it does for LP:** answers grounded in CoinGecko + chain data with sources ("why did my
+  position leave the range?", "what width for a week?", "is this token safe to LP?", "what did I
+  earn?"), explains an alert, explains a transaction, and proposes an action (open / rebalance /
+  claim / close) as an action card that opens the normal Review & sign screen. It never builds or
+  signs transactions itself.
+- **Tools (client-executed, call this repo's server API):** `get_pool`, `find_pools`,
+  `token_safety`, `plan_range`, `get_my_positions`, `explain_alert`, `explain_transaction`,
+  `propose_action`. Every tool result carries `sources[]`; the model must cite them.
+- **Privacy:** E2EE mode in the app, ported from `e2ee.ts` (pure JS; needs
+  `react-native-get-random-values`). If E2EE cannot be made to work in React Native in time,
+  ship "standard" mode through the same server proxy and label it honestly in the UI ("not
+  end-to-end encrypted"); never claim privacy that is not there. Known upstream issue since
+  2026-12-03: NEAR answer-signature verification fails on the request hash
+  (nearai/inference-sdk#204) — show the attestation badge, not a signature-verified badge, until
+  it is fixed.
+- **Provider config (server env):** `AI_PROVIDER=near|openai_compatible`, `AI_BASE_URL`,
+  `AI_API_KEY`, `AI_MODEL`. No key in this repo; tests use a mocked provider.
+- **Credits:** a small free daily allowance per wallet (sign-in = one Solana `signMessage`, as in
+  yield-ai-agent), plus credits from the Yield AI fee the wallet has paid on LP claims (count
+  transfers carrying the `yield-ai-lp:fee:v1` memo to `FEE_RECIPIENT`). Story for the demo:
+  **"your LP fees pay for your AI."**
+
+## 10. Hackathon submission requirements (from the track page, 2026-12-05)
 
 - Public GitHub repo; installable APK linked from the README (a GitHub release works).
 - Demo video ≤ 3 min showing the wallet flow on Seeker, an Android device, or an emulator with the

@@ -58,7 +58,10 @@ assume BTC or a particular pool (cbBTC/USDC is only the default/demo).
 - [ ] Shared builder: Solana RPC from env (`SOLANA_RPC_URL`), address-only signer, kit→web3
       instruction conversion (from `reference/yieldai-orca/whirlpoolActions.ts`), compute budget,
       blockhash, base64 serialisation, `expiresAt`.
-- [ ] `POST /api/v1/tx/claim`, `/tx/close` (port, with ownership checks).
+- [ ] `POST /api/v1/tx/claim`, `/tx/close` (port, with ownership checks), including the Yield AI
+      fee on collected trading fees (SPEC §8: transferChecked to the recipient's existing ATA,
+      Memo `yield-ai-lp:fee:v1`, skip when ATA missing or share < $0.01, `FEE_BPS=0` → no fee
+      instructions at all). Tests for each branch.
 - [ ] `POST /api/v1/tx/open`: both-token deposit with price bounds from the plan and slippage;
       USDC-only deposit = Orca swap of the right share to cbBTC (SDK `swapInstructions`) then open —
       one tx if it fits 1232 bytes, else two ordered txs.
@@ -91,6 +94,21 @@ assume BTC or a particular pool (cbBTC/USDC is only the default/demo).
       send via Expo Push API; tests with fixtures.
 - [ ] `vercel.json` cron (every 5 min) — config only, do not deploy.
 - [ ] Notification tap → deep link → Position detail with the rebalance sheet open.
+
+## M5b — AI assistant (SPEC §9; reuse github.com/ssadkov/yield-ai-agent)
+
+- [ ] Read yield-ai-agent (README, `src/lib/advisor/`, `src/lib/credits/`) — WebFetch the raw
+      files from GitHub; write `docs/AI_REUSE.md`: what is copied, what is adapted, what is new.
+- [ ] Server: AI proxy route modelled on `nearProxy.ts` + `proxyPolicy.ts` (forwards, adds the
+      key, enforces policy and allowance; never logs message bodies); provider via env; mocked
+      provider in tests.
+- [ ] Core/app: tool definitions and handlers (SPEC §9 list) calling this server's API; tool
+      results carry `sources[]`.
+- [ ] App: chat screen with starter questions, action cards that open Review & sign, privacy
+      badge that is honest about the mode; E2EE port of `e2ee.ts` (mark `[~]` if it cannot be
+      verified without a key).
+- [ ] Credits: sign-in by `signMessage`, free daily allowance, credits from fees paid (memo
+      `yield-ai-lp:fee:v1`), shown under the chat.
 
 ## M6 — Submission docs
 
