@@ -1,0 +1,20 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.next/
+dist/
+build/
+coverage/
+*.log
+.DS_Store
+# Expo / Android
+.expo/
+app/android/
+app/ios/
+*.apk
+*.aab
+*.keystore
+*.jks
+# local data from the JSON storage adapter
+server/.data/
