@@ -18,3 +18,5 @@ app/ios/
 *.jks
 # local data from the JSON storage adapter
 server/.data/
+*.tsbuildinfo
+next-env.d.ts

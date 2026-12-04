@@ -1,0 +1,24 @@
+{
+  "name": "yield-ai-lp",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Yield AI LP: plan, open, monitor and rebalance Orca Whirlpool positions from a Solana Seeker",
+  "license": "MIT",
+  "workspaces": [
+    "packages/core",
+    "server"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "5.9",
+    "vitest": "3.2"
+  }
+}
