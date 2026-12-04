@@ -18,10 +18,21 @@ Mark `[x]` when done and verified; `[~]` when done but not verifiable here (say 
 
 ## M1 — `packages/core` (highest value: this is where CoinGecko data does the work)
 
+Read SPEC §4 first: CoinGecko is the primary data layer, the Orca API is optional, nothing may
+assume BTC or a particular pool (cbBTC/USDC is only the default/demo).
+
+- [ ] Verify the CoinGecko endpoints in SPEC §4.1 against https://docs.coingecko.com (paths,
+      params, which need the Analyst plan); correct the table + DECISIONS entry if needed.
 - [ ] CoinGecko client: base URL + key + header name from config; supports Pro, Demo and the
-      no-key GeckoTerminal base; typed parsers for pool, OHLCV, trades, simple price; timeouts;
+      no-key GeckoTerminal base; typed parsers for every endpoint in SPEC §4.1 (pools, search,
+      token pools, trending, token info, top holders, OHLCV, trades, onchain token price,
+      simple price); plan-gated endpoints return a typed "needs Analyst plan" result; timeouts;
       small retry on 429 with backoff; never logs the key.
-- [ ] Orca API client: pool by address with stats 24h/7d/30d; parser tolerant to nulls.
+- [ ] On-chain Whirlpool reader (fee rate, tick spacing, sqrtPrice, tick, active liquidity, mints)
+      — port the decoder from `reference/yieldai-orca/userPositions.route.ts`.
+- [ ] Orca API client (optional, behind `ORCA_API_ENABLED`): pool stats as a cross-check only.
+- [ ] Pool guard (SPEC §4.3) and mint → CoinGecko coin id peg map (config file; cbBTC→bitcoin,
+      USDC/USDT→$1, more later).
 - [ ] Math: volatility (log returns, σ per candle, daily, annual); width↔target-days;
       range snapping to ticks (via `@orca-so/whirlpools-core`); fee/day estimate from active
       liquidity; IL scenarios; edge proximity; backtest over hourly candles. Every function
@@ -34,11 +45,12 @@ Mark `[x]` when done and verified; `[~]` when done but not verifiable here (say 
 - [ ] Next.js App Router project, `/api/v1/health`.
 - [ ] `GET /api/v1/pools/{address}` and `/volatility` with in-memory caching (pool 60 s,
       OHLCV 10 min), `sources[]`, `asOf`, attribution.
-- [ ] `POST /api/v1/plan` (validate input with zod; reject unknown pools in MVP — allowlist the
-      cbBTC/USDC pool, keep the list in one config file).
-- [ ] `GET /api/v1/positions?owner=` ported from `reference/yieldai-orca/userPositions.route.ts`
-      (replace the Jupiter price call with CoinGecko where it is a token we know; keep Jupiter
-      as fallback only if it needs no key). Add status, edge proximity, distance to each edge in %.
+- [ ] `GET /api/v1/pools?token=…`, `/api/v1/pools/trending`, `/api/v1/tokens/{mint}/safety`
+      (pool finder + token safety, SPEC §4.1 #1–2).
+- [ ] `POST /api/v1/plan` for any pool that passes the pool guard (validate input with zod).
+- [ ] `GET /api/v1/positions?owner=` ported from `reference/yieldai-orca/userPositions.route.ts`;
+      USD prices from CoinGecko onchain token price (drop Jupiter). Add status, edge proximity,
+      distance to each edge in %. All Orca positions of the wallet, any pool.
 - [ ] Route tests with mocked fetch/RPC using fixtures.
 
 ## M3 — `server/` transaction builders
@@ -59,7 +71,9 @@ Mark `[x]` when done and verified; `[~]` when done but not verifiable here (say 
 
 - [ ] API client to `server/` (base URL from `EXPO_PUBLIC_API_BASE`), typed with the core types.
 - [ ] Connect via MWA (template's wiring), show address, disconnect.
-- [ ] Pool screen with price chart (hourly candles) and the range band; "Data by CoinGecko".
+- [ ] Pool finder screen (search any token, trending, cbBTC/USDC pinned as default).
+- [ ] Pool screen with token safety, price chart (hourly candles) and the range band;
+      "Data by CoinGecko".
 - [ ] Plan screen: width slider and "days in range" mode, backtest, IL scenarios, risk lines.
 - [ ] Review & sign: show summary, verify tx (SPEC §7), sign via MWA, send, track confirmation,
       journal before send.
@@ -71,8 +85,9 @@ Mark `[x]` when done and verified; `[~]` when done but not verifiable here (say 
 - [ ] Storage interface + memory/JSON adapter + Upstash Redis REST adapter (env-gated).
 - [ ] Subscribe/unsubscribe endpoints; app registers an Expo push token (`expo-notifications`)
       and lets the user set thresholds.
-- [ ] Cron endpoint: evaluate near-edge, out-of-range, back-in-range, cbBTC/BTC peg deviation
-      (> 0.5 % default), fee APR drop (24h < 50 % of 7d); cooldown/dedup per (position, type);
+- [ ] Cron endpoint: evaluate near-edge, out-of-range, back-in-range, peg deviation for mapped
+      tokens (> 0.5 % default), volatility spike, fee APR drop (CoinGecko volume h6 vs h24);
+      cooldown/dedup per (position, type);
       send via Expo Push API; tests with fixtures.
 - [ ] `vercel.json` cron (every 5 min) — config only, do not deploy.
 - [ ] Notification tap → deep link → Position detail with the rebalance sheet open.
@@ -87,8 +102,8 @@ Mark `[x]` when done and verified; `[~]` when done but not verifiable here (say 
 
 ## Stretch (continue here when the above is done — do not stop early)
 
-- [ ] Pool picker beyond cbBTC/USDC: SOL/USDC, cbBTC/SOL — discovered via CoinGecko search,
-      filtered by TVL/volume, still allowlisted in config.
+- [ ] Extend the peg map (LSTs vs SOL, more stablecoins) and fixtures for SOL/USDC and a
+      long-tail pair, with tests that the whole flow works for a non-BTC pool.
 - [ ] "Why did it move?" line on the position screen: CoinGecko price change 1h/24h for BTC vs
       the pool, recent large trades on the pool.
 - [ ] Hourly "range health" card: % of last 24 h in range, fees earned estimate vs projection.

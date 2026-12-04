@@ -1,6 +1,6 @@
 # Yield AI LP
 
-A Seeker app for Orca Whirlpool liquidity positions: plan a range from real volatility, open it
+A Seeker app for any Orca Whirlpool liquidity position (demo: cbBTC/USDC): plan a range from real volatility, open it
 from your phone's wallet, get a push before price leaves the range, and rebalance in one tap.
 Market data by [CoinGecko API](https://www.coingecko.com/en/api). Non-custodial: positions stay in
 your wallet, the server only builds unsigned transactions.

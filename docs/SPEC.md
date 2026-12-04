@@ -6,8 +6,13 @@ track **Seeker Mobile Apps**, build window 2026-12-01 … 2026-12-15, results 20
 ## 1. What it is
 
 A native Android app for Solana Seeker that helps a person run **Orca Whirlpool concentrated
-liquidity positions** without watching charts all day. First pool: **cbBTC/USDC**
-(`HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM`, fee 0.04 %, tick spacing 4).
+liquidity positions** without watching charts all day.
+
+**Any Orca Whirlpool pool is supported by design** — nothing in the code may assume BTC, a stable
+quote token, or a particular pool. **cbBTC/USDC is the default and the demo pool**
+(`HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM`, fee 0.04 %, tick spacing 4): the demo video goes
+through it, and it is the pool the app opens on. Other pools are reached through the CoinGecko pool
+finder (§4) and pass the pool guard (§4.3).
 
 The loop the app owns:
 
@@ -33,24 +38,61 @@ with it from day one; the demo should show a real mainnet position.
 
 ## 3. Risk must be visible (non-negotiable UX rule)
 
-- When price falls below the range, the position is **100 % cbBTC**; above the range it is
-  **100 % USDC**. Say this in plain words on the plan screen and the position screen.
+- When price falls below the range, the position is **100 % token A** (cbBTC in the demo pool);
+  above the range it is **100 % token B** (USDC). Say this in plain words, with the real token
+  symbols, on the plan screen and the position screen.
 - Fee APR is not profit. Always show the impermanent-loss scenario next to the fee estimate
   (price −20 %, −10 %, +10 %, +20 % at the end of the period, position vs simply holding).
 - Every number shown carries its source (CoinGecko, Orca API, on-chain) and, for estimates, the
   word "estimate" and a one-line method. No invented numbers. Fixtures are labelled as such.
 
-## 4. CoinGecko API — where it does real work
+## 4. CoinGecko API — the primary data layer
 
 Judges score "CoinGecko data at work" and reject integrations that exist only in the README.
+**Design rule: market data comes from CoinGecko; current pool state comes from the chain; the
+Orca API is optional.** The product must work with the Orca API switched off (env flag
+`ORCA_API_ENABLED=false`): fee rate, tick spacing, sqrtPrice and active liquidity are read from the
+Whirlpool account on-chain; volume, prices, history and token data come from CoinGecko. The Orca
+API is only a cross-check (e.g. its `yieldOverTvl` next to our CoinGecko-based fee APR).
 
-| Use | Endpoint (CoinGecko API, onchain = GeckoTerminal data) |
-| --- | --- |
-| Pool overview: price, TVL (reserve), 24h volume, price change | `GET /onchain/networks/solana/pools/{address}` |
-| Volatility and backtest | `GET /onchain/networks/solana/pools/{address}/ohlcv/{day|hour|minute}` |
-| Recent flow / sell pressure on the pool | `GET /onchain/networks/solana/pools/{address}/trades` |
-| Pool discovery for a token (later pools) | `GET /onchain/search/pools?query=…&network=solana`, `/onchain/networks/solana/tokens/{mint}/pools` |
-| cbBTC vs BTC peg alert | `GET /simple/price?ids=bitcoin,coinbase-wrapped-btc,usd-coin&vs_currencies=usd` |
+### 4.1 Features and the CoinGecko data behind each
+
+Every feature below must visibly show "Data by CoinGecko" and must break (not silently fall back
+to another source) if CoinGecko is removed — that is how a judge can tell the integration is real.
+
+| # | Feature (what the user sees) | CoinGecko data |
+| --- | --- | --- |
+| 1 | **Pool finder** — Orca pools for any token, ranked by volume, liquidity and fee yield; trending pools | `search/pools`, `networks/solana/tokens/{mint}/pools`, `networks/solana/trending_pools`, `networks/solana/dexes/orca/pools` (filter `dex = orca`); megafilter on the Analyst plan |
+| 2 | **Token safety check** before entering a long-tail pair — mint/freeze authority, holder concentration, pool age, liquidity | `networks/solana/tokens/{mint}/info`, `…/tokens/{mint}/top_holders` (Analyst), pool `created_at`, `reserve_in_usd` |
+| 3 | **Range planner** — volatility from history, expected days in range, backtest, IL scenarios | `pools/{address}/ohlcv/{minute|hour|day}` |
+| 4 | **Fee APR from market volume** — fees/day = volume24h × on-chain fee rate × our liquidity share | pool `volume_usd.h24` (+ h6/h1 for a "now vs day" trend) |
+| 5 | **Position value in USD** for every token in the position, incl. long-tail ones | `simple/networks/solana/token_price/{mints}` (replaces Jupiter in the ported code) |
+| 6 | **Peg alert** for wrapped/pegged tokens (cbBTC vs BTC, stablecoins vs $1, LSTs vs SOL × rate when known) — mapping mint → CoinGecko coin id kept in one config file | `simple/price`, `coins/{id}` / contract lookup for the mapping |
+| 7 | **Volatility-spike alert** — realised vol of the last hours far above the planning σ → suggest a wider range | `pools/{address}/ohlcv/minute|hour` |
+| 8 | **"What moved it"** line on the position screen — price change 1h/24h, large recent trades on the pool | pool `price_change_percentage`, `pools/{address}/trades` |
+| 9 | Price chart with the range band and entry price | `pools/{address}/ohlcv/hour` |
+
+Paths above are relative to `/onchain` (Pro/Demo) or to the GeckoTerminal base (no key); `simple/price`
+and `coins/*` are non-onchain routes on the Pro/Demo base and have no keyless equivalent — use the
+Demo key there in development or fixtures. **Verify every path, parameter and plan restriction
+against https://docs.coingecko.com before coding it**, fix this table if something differs, and
+record the fix in DECISIONS.md. Endpoints that need the Analyst plan must degrade gracefully (the
+feature says "available with the Analyst plan"), never crash.
+
+### 4.2 Fixtures
+
+`fixtures/` holds real responses from 2026-12-04 ~20:35 UTC for the cbBTC/USDC pool. Add fixtures for
+any new endpoint you use (capture them if the network allows; otherwise construct a minimal
+response from the documented schema and name the file `*.synthetic.json`).
+
+### 4.3 Pool guard (instead of an allowlist)
+
+Any Orca Whirlpool may be planned and opened if it passes, with reasons shown to the user:
+pool owned by the Whirlpool program on-chain; TVL and 24h volume above configurable minimums
+(defaults $50k / $10k); token safety check (§4.1 #2) — freeze authority present = warning shown
+before signing, mint authority present = warning; Token-2022 mints with transfer-fee or
+transfer-hook extensions = blocked in MVP with a clear message. Default pool and minimums live in
+one config file.
 
 Base URLs and auth (verify against https://docs.coingecko.com before relying on them):
 
@@ -83,9 +125,9 @@ alert triggers; CoinGecko is the authority for history, volatility and market co
 - **Position liquidity.** From deposit amounts and range, via whirlpools-core quote functions
   (`increaseLiquidityQuote*` family) — do not hand-roll the CLMM formulas where the SDK has them.
 - **Fee estimate while in range.** fees/day ≈ poolFees24h · L_pos / (L_active + L_pos), where
-  L_active is the pool's active liquidity at the current tick (on-chain) and poolFees24h comes from
-  Orca stats (or volume24h · feeRate from CoinGecko volume). Assumes other LPs' liquidity is
-  constant — say so.
+  L_active is the pool's active liquidity at the current tick (on-chain) and poolFees24h =
+  CoinGecko volume24h · on-chain feeRate (Orca's own fee stats only as a displayed cross-check).
+  Assumes other LPs' liquidity is constant — say so.
 - **Backtest.** Over the last N days of hourly candles (CoinGecko): share of hours the close was
   inside [lower, upper]; estimated fees = Σ in-range hours × hourly fee share (same formula, using
   each candle's USD volume × fee rate); end value of the position vs holding the initial amounts;
@@ -118,11 +160,14 @@ workspaces fight; do not force it).
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/api/v1/pools/{address}` | Overview: price, TVL, volume, fee rate, fee APR 24h/7d/30d, active liquidity, CoinGecko attribution |
+| GET | `/api/v1/pools?token={mint|symbol}&sort=volume|tvl|feeApr` | Pool finder (§4.1 #1), Orca only, with pool-guard verdicts |
+| GET | `/api/v1/pools/trending` | Trending Orca pools on Solana (CoinGecko) |
+| GET | `/api/v1/tokens/{mint}/safety` | Token safety check (§4.1 #2) |
+| GET | `/api/v1/pools/{address}` | Overview: price, TVL, volume, on-chain fee rate, fee APR from CoinGecko volume, active liquidity, pool-guard verdict, CoinGecko attribution |
 | GET | `/api/v1/pools/{address}/volatility?interval=hour&window=30d` | σ daily/annual, candles used |
 | POST | `/api/v1/plan` | `{pool, amountUsd? , amountA?, amountB?, widthPct? , targetDays?}` → range (prices + ticks), liquidity, fees/day estimate, expected days in range, backtest, IL scenarios, plain-language risk lines |
 | GET | `/api/v1/positions?owner=` | Orca positions of a wallet with status, edge proximity, value, unclaimed fees (port `reference/yieldai-orca/userPositions.route.ts`) |
-| POST | `/api/v1/tx/open` | Unsigned transaction(s) to open a position (both tokens, or USDC-only with an Orca swap first) |
+| POST | `/api/v1/tx/open` | Unsigned transaction(s) to open a position (both tokens, or a single token with an Orca swap of the right share first) |
 | POST | `/api/v1/tx/claim` | Unsigned harvest tx (port `whirlpoolActions.ts`) |
 | POST | `/api/v1/tx/close` | Unsigned close tx (port) |
 | POST | `/api/v1/tx/rebalance` | Ordered unsigned txs: close old → (swap to rebalance amounts) → open new range |
@@ -139,8 +184,8 @@ in-memory/JSON file for development and tests, Upstash Redis REST (env-gated) fo
 
 ### App
 
-Screens: Connect (MWA) → Pool (overview, price chart with the planned range band, "Data by
-CoinGecko") → Plan (width slider or "how long should it stay in range", backtest, IL scenarios,
+Screens: Connect (MWA) → Pool finder (search any token, trending, default cbBTC/USDC on top) →
+Pool (overview, token safety, price chart with the planned range band, "Data by CoinGecko") → Plan (width slider or "how long should it stay in range", backtest, IL scenarios,
 risk text) → Review & sign → Positions → Position detail (claim / close / rebalance) → Alerts
 settings → About.
 
