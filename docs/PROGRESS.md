@@ -180,3 +180,15 @@ verified in RN, a balance check before `/tx/open`, an app-side fuzz of the revie
   prebuild are signed with the debug key (testing only).
 - Next: install on a phone via the USB dev build (A in TEST_APK.md); EAS needs the owner's Expo
   login (`eas init` → projectId for push) and FCM credentials for push.
+
+## 2026-12-05 07:20 UTC — CoinGecko Analyst plan verified live (local session)
+
+- Local server with `COINGECKO_PLAN=pro` and the Analyst key in `server/.env.local` (never in the
+  repo; the server log shows no key or key-bearing URL). `/health` reports `coingeckoPlan: pro`.
+- Live, all 200: pool finder without a token → `mode: megafilter`, 20 Orca pools above the
+  TVL/volume minimums (cbBTC/USDC first); token safety for cbBTC → `top_holders` works ("largest
+  holder owns 19.4 %"), replacing "available with the Analyst plan"; volatility with
+  `interval=minute` → 720 minute candles; hour volatility, pool overview and trending unchanged.
+- Note: σ scaled from minute candles (≈ 14.4 %/day) is far above σ from hourly candles (≈ 3.9 %/day)
+  — minute returns carry microstructure noise. The planner uses hourly σ (correct); minute σ is
+  only fit for short-term spike detection, never for range width.
