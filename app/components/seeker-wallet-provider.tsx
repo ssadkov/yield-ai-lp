@@ -17,6 +17,7 @@ import {
   setTransactionMessageFeePayer,
   setTransactionMessageLifetimeUsingBlockhash,
 } from '@solana/kit'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Client, createDefaultClient, SolanaCluster } from '@wallet-ui/react-native-kit'
 import { createContext, PropsWithChildren, useContext, useMemo } from 'react'
@@ -30,7 +31,8 @@ export interface SeekerWalletContextValue {
   account?: SeekerWalletAccount
   chain: string
   client: Client
-  connect: () => Promise<SeekerWalletAccount>
+  /** `anyWallet`: let Android offer every installed MWA wallet (Phantom, Solflare…) instead of the Seeker wallet. */
+  connect: (opts?: { anyWallet?: boolean }) => Promise<SeekerWalletAccount>
   disconnect: () => Promise<void>
   identity: DappIdentity
   sendTransactions: (instructions: Instruction[]) => Promise<string>
@@ -38,6 +40,30 @@ export interface SeekerWalletContextValue {
   signMessages: (message: Uint8Array) => Promise<Uint8Array>
   /** Sign only (no send): the app journals signed bytes before sending (SPEC §7). */
   signTransactions: (payloads: Uint8Array[]) => Promise<Uint8Array[]>
+}
+
+/**
+ * Seeker Connect first tries the wallet that handles `firstConnectWalletBaseUri` (by default the Seeker wallet) and
+ * only when no MWA wallet handles it sends the plain `solana-wallet:` intent, which lets Android offer every wallet.
+ * No app handles this URI, so "any wallet" mode always gets that choice. The mode is kept so later signing requests
+ * go to the wallet that was chosen, not back to the Seeker wallet.
+ */
+const ANY_WALLET_BASE_URI = 'https://wallet-choice.invalid'
+const WALLET_MODE_KEY = 'yieldai-lp.wallet-mode'
+type WalletMode = 'seeker' | 'any'
+let walletMode: WalletMode = 'seeker'
+
+async function configure(chain: string, identity: DappIdentity) {
+  await SeekerConnect.configure({
+    chain,
+    identity,
+    ...(walletMode === 'any' ? { firstConnectWalletBaseUri: ANY_WALLET_BASE_URI } : {}),
+  })
+}
+
+async function setWalletMode(mode: WalletMode) {
+  walletMode = mode
+  await AsyncStorage.setItem(WALLET_MODE_KEY, mode)
 }
 
 const SeekerWalletContext = createContext<SeekerWalletContextValue>({} as SeekerWalletContextValue)
@@ -57,7 +83,8 @@ export function SeekerWalletProvider({
   const { data: authorization } = useQuery({
     queryKey,
     queryFn: async () => {
-      await SeekerConnect.configure({ chain, identity })
+      walletMode = (await AsyncStorage.getItem(WALLET_MODE_KEY)) === 'any' ? 'any' : 'seeker'
+      await configure(chain, identity)
       const restored = await SeekerConnect.restore()
       return restored?.chain === chain ? restored : null
     },
@@ -68,7 +95,7 @@ export function SeekerWalletProvider({
     const account = toAccount(authorization)
 
     async function seeker() {
-      await SeekerConnect.configure({ chain, identity })
+      await configure(chain, identity)
       return SeekerConnect
     }
 
@@ -86,7 +113,8 @@ export function SeekerWalletProvider({
       account,
       chain,
       client,
-      async connect() {
+      async connect(opts) {
+        await setWalletMode(opts?.anyWallet ? 'any' : 'seeker')
         const next = await (await seeker()).connect()
         await setAuthorization(next)
         return toAccount(next)!
@@ -94,6 +122,7 @@ export function SeekerWalletProvider({
       async disconnect() {
         await (await seeker()).disconnect()
         await setAuthorization(null)
+        await setWalletMode('seeker')
       },
       identity,
       async sendTransactions(instructions) {

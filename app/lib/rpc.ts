@@ -34,18 +34,24 @@ export async function signatureStatuses(ids: string[], f?: FetchFn): Promise<Sig
   return r.value
 }
 
-/** Poll until confirmed/finalized, failed, or timeout. */
+/**
+ * Poll until confirmed/finalized, failed, or timeout. Public RPC nodes drop transactions often, so
+ * while waiting the same signed bytes are re-sent every other poll (`resend`); a re-send cannot
+ * land twice (same signature) and stops mattering once the blockhash expires.
+ */
 export async function waitForConfirmation(
   id: string,
   timeoutMs = 75_000,
   f?: FetchFn,
   sleep = (ms: number) => new Promise((r) => setTimeout(r, ms)),
+  resend?: () => Promise<unknown>,
 ): Promise<'confirmed' | 'failed' | 'timeout'> {
   const start = Date.now()
-  while (Date.now() - start < timeoutMs) {
+  for (let n = 0; Date.now() - start < timeoutMs; n++) {
     const [s] = await signatureStatuses([id], f).catch(() => [null])
     if (s?.err) return 'failed'
     if (s?.confirmationStatus === 'confirmed' || s?.confirmationStatus === 'finalized') return 'confirmed'
+    if (resend && n % 2 === 1) await resend().catch(() => undefined)
     await sleep(2000)
   }
   return 'timeout'

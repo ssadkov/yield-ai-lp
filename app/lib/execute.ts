@@ -12,7 +12,8 @@ export interface ExecuteDeps {
   journal: Journal
   signTransactions: (payloads: Uint8Array[]) => Promise<Uint8Array[]>
   send: (base64: string) => Promise<string>
-  waitForConfirmation: (txId: string) => Promise<'confirmed' | 'failed' | 'timeout'>
+  /** `signedBase64` lets the caller re-send while it waits (dropped transactions). */
+  waitForConfirmation: (txId: string, signedBase64: string) => Promise<'confirmed' | 'failed' | 'timeout'>
   onProgress?: (text: string) => void
 }
 
@@ -79,7 +80,7 @@ export async function executeSigned(input: ExecuteInput, deps: ExecuteDeps): Pro
       return entry
     }
     deps.onProgress?.(`Confirming ${t.label}…`)
-    const r = await deps.waitForConfirmation(t.txId!)
+    const r = await deps.waitForConfirmation(t.txId!, t.signedBase64!)
     if (r === 'confirmed') {
       t.status = 'confirmed'
       await journal.upsert(entry)

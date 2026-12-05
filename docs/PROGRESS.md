@@ -214,3 +214,21 @@ verified in RN, a balance check before `/tx/open`, an app-side fuzz of the revie
   typecheck clean. Re-run on the emulator: "✓ Checked on this phone", Sign enabled.
 - Not done: no transaction was signed or sent (agent rule; fakewallet has no funds). Claim,
   close, rebalance and push still need the phone test.
+
+## 2026-12-05 21:45 UTC — first mainnet test on a Seeker phone
+
+- Seed Vault (`com.solanamobile.seedvaultimpl` 1.23.0) on the test Seeker crashes on every
+  signature (`ARGON2_SALT_TOO_SHORT`, inside Seed Vault before any dApp payload is read); nothing
+  was sent. Not caused by this app; the owner sees the same crash in another dApp.
+- Added **Other wallet (Phantom, Solflare…)** on the home screen: Seeker Connect is configured with
+  a `firstConnectWalletBaseUri` that resolves to no wallet, so it falls back to the Android MWA
+  chooser. The choice persists (AsyncStorage `yieldai-lp.wallet-mode`); Disconnect resets it.
+  Verified on the phone with Jupiter Mobile: connect, sign-in and signing both transactions work.
+- Open with USDC only (≈ $20): the wallet signed both; the swap landed (`jMrrqcgM…`, 9.98 USDC →
+  0.00022772 cbBTC), the open transaction never landed (status null, blockhash since expired). The
+  app was then closed from recents while the wallet screen still covered it. Cause not proven:
+  either the public RPC dropped it or the send had not happened yet. Fix: while waiting for
+  confirmation the app now re-sends the same signed bytes every ~4 s (same signature, cannot land
+  twice); test `rpc-resend.test.ts`. The signed open transaction simulates without error against
+  the post-swap balances.
+- UX note: Jupiter keeps its screen open after signing; the user has to switch back to the app.

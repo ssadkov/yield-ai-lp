@@ -60,11 +60,11 @@ export default function Home() {
     queryFn: () => (tab === 'trending' && !submitted ? api.trending() : api.findPools(submitted || undefined, sort)),
   })
 
-  async function connect() {
+  async function connect(anyWallet = false) {
     setBusy(true)
     setWalletError(null)
     try {
-      await wallet.connect()
+      await wallet.connect({ anyWallet })
     } catch (e) {
       setWalletError(e)
     } finally {
@@ -93,12 +93,20 @@ export default function Home() {
             </View>
           </View>
         ) : (
-          <Button
-            title="Connect wallet"
-            onPress={connect}
-            busy={busy}
-            accessibilityHint="Opens your Solana wallet through Mobile Wallet Adapter"
-          />
+          <View style={{ gap: 8 }}>
+            <Button
+              title="Connect wallet"
+              onPress={() => connect()}
+              busy={busy}
+              accessibilityHint="Opens the Seeker wallet through Mobile Wallet Adapter"
+            />
+            <Button
+              title="Other wallet (Phantom, Solflare…)"
+              kind="secondary"
+              onPress={() => connect(true)}
+              accessibilityHint="Lets you pick any installed Mobile Wallet Adapter wallet"
+            />
+          </View>
         )}
         {walletError ? <ErrorBox error={walletError} /> : null}
       </Card>

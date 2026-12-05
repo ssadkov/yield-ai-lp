@@ -113,7 +113,8 @@ export default function Review() {
           journal,
           signTransactions: (p) => wallet.signTransactions(p),
           send: (b64) => sendRawTransaction(b64),
-          waitForConfirmation: (id) => waitForConfirmation(id),
+          waitForConfirmation: (id, b64) =>
+            waitForConfirmation(id, undefined, undefined, undefined, () => sendRawTransaction(b64)),
           onProgress: setProgress,
         },
       )
