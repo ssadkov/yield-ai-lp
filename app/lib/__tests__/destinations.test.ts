@@ -30,18 +30,12 @@ for (const [k, v] of Object.entries(recording)) {
 }
 const readAccounts: ReadAccounts = async (addrs) => addrs.map((a) => accounts.get(a) ?? null)
 
-const collected = (r: TxResponse) =>
-  Object.fromEntries(
-    Object.entries((r.summary.collectedRaw as Record<string, string>) ?? {}).map(([k, v]) => [k, BigInt(v)]),
-  )
-
 const ctx = (r: TxResponse, positionMints: string[], extra: string[]) => ({
   owner: REC.owner,
   pool: REC.pool,
   tokenMints: [CBBTC, USDC],
   positionMints,
   extraSigners: extra,
-  collectedRaw: collected(r),
   feeRecipient: REC.feeRecipient,
   feeBpsMax: 1000,
   readAccounts,

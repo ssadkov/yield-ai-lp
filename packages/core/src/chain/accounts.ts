@@ -39,6 +39,9 @@ export interface WhirlpoolAccount {
   tokenVaultA: string;
   tokenMintB: string;
   tokenVaultB: string;
+  /** Q64.64 fee growth per unit of liquidity, all time (wrapping u128). */
+  feeGrowthGlobalA: bigint;
+  feeGrowthGlobalB: bigint;
   rewardMints: string[];
 }
 
@@ -60,6 +63,8 @@ export function decodeWhirlpool(data: Uint8Array, address: string): WhirlpoolAcc
     tokenVaultA: pubkey(data, 133),
     tokenMintB: pubkey(data, 181),
     tokenVaultB: pubkey(data, 213),
+    feeGrowthGlobalA: u128(data, 165),
+    feeGrowthGlobalB: u128(data, 245),
     rewardMints: [pubkey(data, 269), pubkey(data, 397), pubkey(data, 525)].filter((m) => m !== ZERO_PUBKEY),
   };
 }
@@ -71,6 +76,8 @@ export interface PositionAccount {
   liquidity: bigint;
   tickLowerIndex: number;
   tickUpperIndex: number;
+  feeGrowthCheckpointA: bigint;
+  feeGrowthCheckpointB: bigint;
   feeOwedA: bigint;
   feeOwedB: bigint;
   rewardOwed: bigint[];
@@ -86,6 +93,8 @@ export function decodePosition(data: Uint8Array, address: string): PositionAccou
     liquidity: u128(data, 72),
     tickLowerIndex: v.getInt32(88, true),
     tickUpperIndex: v.getInt32(92, true),
+    feeGrowthCheckpointA: u128(data, 96),
+    feeGrowthCheckpointB: u128(data, 120),
     feeOwedA: v.getBigUint64(112, true),
     feeOwedB: v.getBigUint64(136, true),
     rewardOwed: [v.getBigUint64(160, true), v.getBigUint64(184, true), v.getBigUint64(208, true)],

@@ -114,3 +114,17 @@ One entry per decision: date, decision, why, how to revert. Owner decisions are 
   account, owned by the Whirlpool program, or does not exist; anything else (e.g. another
   wallet's token account) blocks signing, and an RPC failure blocks rather than skips. Token
   instructions are limited to transfer / transferChecked / closeAccount / syncNative.
+- 2026-12-05 — **Phone-side check hardened after review of the night build (SPEC §7, §8).**
+  (1) Orca instructions are allowlisted by discriminator (`ORCA_ALLOWED_IX` in
+  `packages/core/src/tx/inspect.ts`, checked against `@orca-so/whirlpools-client` in
+  `server/test/tx-allowlist.test.ts`); `lock_position` (permanent), `transfer_locked_position`,
+  `reset_position_range` and admin instructions are refused even on the user's own position.
+  (2) Compute budget: only one SetComputeUnitLimit (≤ 1.4M) and one SetComputeUnitPrice
+  (≤ 5,000,000 µlamports) per transaction, so a server cannot burn the user's SOL as priority fee.
+  (3) The Yield AI fee cap no longer comes from the server's `summary.collectedRaw`: the phone reads
+  the position, the pool and both tick arrays from its own RPC and computes the uncollected fees
+  itself (`packages/core/src/chain/fees.ts`, equal to Orca's quote on recorded mainnet data), cap =
+  that × FEE_BPS_MAX + 2 % margin for RPC lag (at 10 %: at most 0.2 % of the claimed fees). No RPC →
+  no fee transfer allowed. Fee totals are counted per mint, not per recipient account.
+  Why: a compromised server could otherwise lock a position forever, overcharge the fee, or drain
+  SOL via priority fees. Revert: the commit that adds this entry.

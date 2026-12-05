@@ -18,6 +18,45 @@ export const PROGRAMS = {
 
 export const DEFAULT_ALLOWED_PROGRAMS: string[] = Object.values(PROGRAMS);
 
+/**
+ * Orca Whirlpool instructions a transaction from our server may contain (Anchor discriminators,
+ * checked against @orca-so/whirlpools-client in server/test/tx-allowlist.test.ts). Anything else,
+ * e.g. lock_position (permanent lock), transfer_locked_position, reset_position_range or any
+ * admin/config instruction, is refused even when it only touches the user's own position.
+ */
+export const ORCA_ALLOWED_IX: Record<string, string> = {
+  "9ae6fa0decd14bdf": "update_fees_and_rewards",
+  a498cf631eba13b6: "collect_fees",
+  cf755fbfe5b4e20f: "collect_fees_v2",
+  "4605845756ebb122": "collect_reward",
+  b16b25b4a01331d1: "collect_reward_v2",
+  a026d06f685b2c01: "decrease_liquidity",
+  "3a7fbc3e4f52c460": "decrease_liquidity_v2",
+  "2e9cf3760dcdfbb2": "increase_liquidity",
+  "851d59df45eeb00a": "increase_liquidity_v2",
+  effb097cd2c6352b: "increase_liquidity_by_token_amounts_v2",
+  "87802f4d0f98f031": "open_position",
+  f21d86303a6e0e3c: "open_position_with_metadata",
+  d42f5f5c726683fa: "open_position_with_token_extensions",
+  "7b86510031446262": "close_position",
+  "01b6873b9b1963df": "close_position_with_token_extensions",
+  f8c69e91e17587c8: "swap",
+  "2b04ed0b1ac91e62": "swap_v2",
+  "0bbcc1d68d5b95b8": "initialize_tick_array",
+  "2921a5c878e78e32": "initialize_dynamic_tick_array",
+};
+
+/** Compute budget limits: worst case 1.4M CU × 5M µlamports = 0.007 SOL priority fee per tx. */
+export const MAX_COMPUTE_UNITS = 1_400_000;
+export const MAX_COMPUTE_UNIT_PRICE_MICROLAMPORTS = 5_000_000n;
+const CB_IX = { setComputeUnitLimit: 2, setComputeUnitPrice: 3 } as const;
+
+function hexPrefix(data: Uint8Array, n: number): string {
+  let s = "";
+  for (let i = 0; i < n; i += 1) s += (data[i] ?? 0).toString(16).padStart(2, "0");
+  return s;
+}
+
 export interface ParsedInstruction {
   programId: string;
   accounts: string[];
@@ -157,6 +196,8 @@ export interface TxPolicy {
   /** Owner program of accounts, read by the device from its own RPC (null = account does not exist). */
   accountOwners?: Record<string, string | null>;
   maxBytes?: number;
+  maxComputeUnits?: number;
+  maxComputeUnitPriceMicroLamports?: bigint;
 }
 
 export interface TxCheckResult {
@@ -195,12 +236,31 @@ export function checkTransaction(tx: ParsedTransaction, policy: TxPolicy): TxChe
     ...(policy.expectedPositionRefs ?? []),
     ...(policy.expectedPool ? [policy.expectedPool] : []),
   ]);
+  const cbSeen = new Set<number>();
   for (const ix of tx.instructions) {
     if (!allowed.has(ix.programId)) {
       v.push(`program not allowed: ${ix.programId}`);
       continue;
     }
+    if (ix.programId === PROGRAMS.computeBudget) {
+      const kind = ix.data[0];
+      if (kind === CB_IX.setComputeUnitLimit) {
+        const units = (ix.data[1] ?? 0) | ((ix.data[2] ?? 0) << 8) | ((ix.data[3] ?? 0) << 16) | ((ix.data[4] ?? 0) * 2 ** 24);
+        if (ix.data.length !== 5 || units > (policy.maxComputeUnits ?? MAX_COMPUTE_UNITS)) v.push(`compute unit limit ${units} is above the allowed maximum`);
+      } else if (kind === CB_IX.setComputeUnitPrice) {
+        const price = u64(ix.data, 1);
+        if (ix.data.length !== 9 || price > (policy.maxComputeUnitPriceMicroLamports ?? MAX_COMPUTE_UNIT_PRICE_MICROLAMPORTS)) {
+          v.push(`priority fee ${price} µlamports per compute unit is above the allowed maximum`);
+        }
+      } else {
+        v.push(`compute budget instruction ${kind} is not allowed`);
+      }
+      if (kind !== undefined && cbSeen.has(kind)) v.push("duplicate compute budget instruction");
+      if (kind !== undefined) cbSeen.add(kind);
+    }
     if (ix.programId === PROGRAMS.whirlpool) {
+      const name = ORCA_ALLOWED_IX[hexPrefix(ix.data, 8)];
+      if (!name) v.push(`Orca instruction ${hexPrefix(ix.data, 8)} is not allowed`);
       // Every Orca instruction must touch the chosen pool or the chosen position (close-position
       // instructions only reference the position).
       const refsPool = !policy.expectedPool || ix.accounts.includes(policy.expectedPool);
@@ -231,8 +291,9 @@ export function checkTransaction(tx: ParsedTransaction, policy: TxPolicy): TxChe
         } else if (dest && feeDest[dest]) {
           const rule = feeDest[dest]!;
           if (mint !== rule.mint) v.push("fee transfer must be a checked transfer of the expected token");
-          const total = (feeTotals.get(dest) ?? 0n) + amount;
-          feeTotals.set(dest, total);
+          // Totals per mint, so splitting the fee over several recipient accounts cannot exceed the cap.
+          const total = (feeTotals.get(rule.mint) ?? 0n) + amount;
+          feeTotals.set(rule.mint, total);
           if (total > rule.maxRaw) v.push(`fee transfer ${total} exceeds the allowed ${rule.maxRaw}`);
           feeTransfers.push({ destination: dest, mint: rule.mint, amountRaw: amount });
         } else {

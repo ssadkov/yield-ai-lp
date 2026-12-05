@@ -9,6 +9,7 @@ import { deepLinkToPath } from '../deep-link'
 import { createApi, ApiRequestError } from '../api'
 import { rawFromUi, usd, pct, days } from '../format'
 import type { TxResponse } from '../types'
+import { readRecorded } from './recorded'
 
 const fx = JSON.parse(
   readFileSync(fileURLToPath(new URL('../../../fixtures/server-tx-responses.json', import.meta.url)), 'utf8'),
@@ -17,19 +18,13 @@ const REC = fx.rec
 const CBBTC = 'cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij'
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
 
-function collected(r: TxResponse): Record<string, bigint> {
-  const out: Record<string, bigint> = {}
-  for (const [m, v] of Object.entries((r.summary.collectedRaw as Record<string, string>) ?? {})) out[m] = BigInt(v)
-  return out
-}
-
 const claimCtx = (feeRecipient: string) => ({
   owner: REC.owner,
   pool: REC.pool,
   tokenMints: [CBBTC, USDC],
   positionMints: [REC.positionMint],
   extraSigners: [],
-  collectedRaw: collected(fx.claim),
+  readAccounts: readRecorded,
   feeRecipient,
   feeBpsMax: 1000,
 })
@@ -62,7 +57,7 @@ describe('transaction check on the phone (SPEC §7/§8)', () => {
       tokenMints: [CBBTC, USDC],
       positionMints: [REC.newMint],
       extraSigners: [REC.newMint],
-      collectedRaw: {},
+      readAccounts: readRecorded,
       feeRecipient: REC.feeRecipient,
       feeBpsMax: 1000,
     }
@@ -78,7 +73,7 @@ describe('transaction check on the phone (SPEC §7/§8)', () => {
       tokenMints: [CBBTC, USDC],
       positionMints: [REC.positionMint, REC.newMint],
       extraSigners: [REC.newMint],
-      collectedRaw: collected(fx.rebalance),
+      readAccounts: readRecorded,
       feeRecipient: REC.feeRecipient,
       feeBpsMax: 1000,
     })

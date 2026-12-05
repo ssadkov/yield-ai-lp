@@ -153,3 +153,16 @@ live (no `COINGECKO_API_KEY` in this environment); SGT on a real holder wallet.
 
 **Resume here (agent):** remaining polish — real app icons/splash, E2EE once attestation can be
 verified in RN, a balance check before `/tx/open`, an app-side fuzz of the review flow.
+
+## 2026-12-05 08:30 UTC — review fixes (local session)
+
+- Review of PR #1 found three gaps in the phone-side check; all fixed (see DECISIONS 2026-12-05
+  "Phone-side check hardened"): Orca instruction allowlist, compute budget caps, fee cap computed
+  on the phone from chain.
+- Verified: core 49, server 77 (+5: allowlist matches the Orca client, injected `lock_position`
+  blocked, priority-fee / heap / duplicate compute-budget instructions blocked, raw-account fee
+  quote equals `@orca-so/whirlpools-core` and the SDK quote), app 61 (+4: phone fee quote equals
+  the server SDK quote, inflated server quote + 3× fee blocked, honest claim passes, no RPC → no
+  fee). Typecheck clean (root + app). Android bundle export not re-run after this change.
+- Open from the review (not fixed): `/alerts/subscribe` is unauthenticated and unbounded; rate
+  limits and the free AI allowance are per instance without Upstash.

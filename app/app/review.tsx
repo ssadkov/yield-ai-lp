@@ -78,16 +78,12 @@ export default function Review() {
       const k = intent.needsDeviceKey ? await generateDeviceKey() : undefined
       setKey(k)
       const r = await intent.build(owner, k)
-      const collectedRaw: Record<string, bigint> = {}
-      for (const [mint, raw] of Object.entries((r.summary.collectedRaw as Record<string, string> | undefined) ?? {}))
-        collectedRaw[mint] = BigInt(raw)
       const c = await checkResponse(r, {
         owner,
         pool: intent.pool,
         tokenMints: intent.tokenMints,
         positionMints: [...intent.positionMints, ...(k ? [k.address] : [])],
         extraSigners: k ? [k.address] : [],
-        collectedRaw,
         readAccounts: (a) => readAccounts(a),
       })
       setRes(r)
