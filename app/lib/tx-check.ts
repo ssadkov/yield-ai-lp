@@ -143,6 +143,9 @@ export async function checkResponse(
     violations.push(...result.violations.map((v) => `tx ${i + 1}: ${v}`))
     txs.push({ parsed, result, bytes })
   }
+  // Swap-only transactions may skip the position; the bundle as a whole may not.
+  if (txs.length > 0 && !txs.some((t) => t.result.referencesPosition))
+    violations.push('no transaction references the chosen position')
   const feeCapRaw: Record<string, bigint> = {}
   for (const d of Object.values(policy.feeDestinations ?? {})) feeCapRaw[d.mint] = d.maxRaw
   return { ok: violations.length === 0, txs, violations, feeCapRaw }

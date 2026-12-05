@@ -204,6 +204,9 @@ export interface TxCheckResult {
   ok: boolean;
   violations: string[];
   feeTransfers: Array<{ destination: string; mint: string; amountRaw: bigint }>;
+  /** True when an Orca instruction references the chosen position (or the policy names none). A
+   * swap-only transaction may lack it; the caller must then require it of another transaction. */
+  referencesPosition: boolean;
 }
 
 const TOKEN_IX = { transfer: 3, approve: 4, setAuthority: 6, closeAccount: 9, transferChecked: 12, approveChecked: 13, syncNative: 17 } as const;
@@ -227,6 +230,7 @@ export function checkTransaction(tx: ParsedTransaction, policy: TxPolicy): TxChe
   if (tx.addressTableLookups > 0) v.push("address lookup tables are not allowed");
 
   let sawPositionRef = !policy.expectedPositionRefs || policy.expectedPositionRefs.length === 0;
+  const orcaNames: string[] = [];
   const writable = new Set(tx.writable);
   const trusted = new Set<string>([
     policy.owner,
@@ -261,6 +265,7 @@ export function checkTransaction(tx: ParsedTransaction, policy: TxPolicy): TxChe
     if (ix.programId === PROGRAMS.whirlpool) {
       const name = ORCA_ALLOWED_IX[hexPrefix(ix.data, 8)];
       if (!name) v.push(`Orca instruction ${hexPrefix(ix.data, 8)} is not allowed`);
+      orcaNames.push(name ?? "unknown");
       // Every Orca instruction must touch the chosen pool or the chosen position (close-position
       // instructions only reference the position).
       const refsPool = !policy.expectedPool || ix.accounts.includes(policy.expectedPool);
@@ -313,8 +318,11 @@ export function checkTransaction(tx: ParsedTransaction, policy: TxPolicy): TxChe
       }
     }
   }
-  if (!sawPositionRef) v.push("no Orca instruction references the chosen position");
-  return { ok: v.length === 0, violations: v, feeTransfers };
+  // A swap-first open sends the swap as its own transaction: it touches the chosen pool (checked
+  // above) but not the position. Only a transaction of nothing but Orca swaps may omit the position.
+  const swapOnly = orcaNames.length > 0 && orcaNames.every((n) => n === "swap" || n === "swap_v2");
+  if (!sawPositionRef && !swapOnly) v.push("no Orca instruction references the chosen position");
+  return { ok: v.length === 0, violations: v, feeTransfers, referencesPosition: sawPositionRef };
 }
 
 export function base64ToBytesSafe(b64: string): Uint8Array {

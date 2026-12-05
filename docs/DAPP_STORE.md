@@ -47,3 +47,6 @@ it on a machine with the Android toolchain.
 - [ ] Fees disclosed before signing (review screen shows the Yield AI fee line).
 - [ ] Seeker: Seeker Genesis Token badge and SKR price shown (Home).
 - [ ] Test on a Seeker: connect, sign-in message, open, claim, close, rebalance, push tap.
+- [ ] Wallet shows the app as verified: publish `https://yieldai.app/.well-known/assetlinks.json`
+      for `com.yieldai.lp` with the release signing certificate's SHA-256. Without it the MWA
+      authorize sheet says "Verification failed" (seen in fakewallet on the emulator, 2026-12-05).

@@ -1,0 +1,83 @@
+{
+ "note": "Live mainnet build by the local server on 2026-12-05 for the emulator test (fakewallet test account, 1000 USDC, USDC only). Unsigned; never sent. Two transactions: swap, then open.",
+ "request": {
+  "owner": "32DXokTxhwbRa3nQdzcnHNY76a7BrWHKGK6ToPRwkNUL",
+  "pool": "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM",
+  "positionMint": "3bhqKSEwfY2Gn9AK6dHduq4Y2xLaJGPAZ1ebNDs7LLrU",
+  "tickLower": 60024,
+  "tickUpper": 62104,
+  "tokenMaxB": "1000000000",
+  "singleToken": "B",
+  "slippageBps": 50
+ },
+ "response": {
+  "transactions": [
+   "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAQAIFB4HH6iDu1PLdyV8I9KP7I5Wpp2gU53pCHpSWddX2w+9GGqwLM4zZQTC/AvEaGkZoC9TBVPd6XxlqcPIYuN7eoREEPPBh2ZElFRKvpxP7MpJjjK3pw76Q1KBzsKltyjHhF7VJ1G2o+UqTAkFCVNtdwkR863GMI/iqZonA/YjF0kPa4FRHhkbDDpKMugNJRTFjwL8ZiLI5/N7tdUAe9hsnBJsrbyGZGXTzwOt67rME4KzqD4ityEe78J3C/vkwth+QZSe7IdRDbP/IFtEA4k8uD9kT/bDKimgI2Y1QP4/BaCnmC8h9TVMbDleoef+WmpqDSBZA7oa1C7SwZ0VpmJEMzOlpBU+y7PnlioYOXbEG5uxHQjLEeUcy9WSXAr1q2I0fsOPwt45jP1Alo44GUuv0g2gl3jkFVvjN/+8BIW3wPHH16A0yNqW6SAcwE7N2OvfyCMxHoYKxTltdlcznrIMbqv73De3HSKEozc4M1SCJDacVoDjPXt1sNHZJ+aDH3uHEgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAjJclj04kifG7PRApFI4NgwtaE5na/xCEBI572Nvp+FkJHnPRelUm1Ejlia6lr+fCLNYcW2aoakJ6smIwlRTlXAMGRm/lIRcy/+ytunLDm+e8jOW7xfcSayxDmzpAAAAAxvp6877brTo9ZfNqq8l0MbG75MLS9uDkfKYCA0UvXWEFSlNamSkhBk0k6HFg2jh8fDW13bySu4HkH6hAQQVEjQbd9uHXZaGT2cvhRs7reawctIXtX1s3kTqM9YV+/wCpDgNoX46QkFPkWBIcZvWnau3HcGqhHIL4qpUqjyt4ealz4Qr5tgFHgXhwbDrryxB0gchU1jcxExssnWMUu9OTnAUPAAUCgBoGAA8ACQMgTgAAAAAAAA0GAAkADgwSAQENBgADABAMEgEBExESEhEACw4QCQoDAgQGCAUHATErBO0LGskeYhC71B4AAAAA+48RAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQABAQAAAAYCAA==",
+   "AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAIAChUeBx+og7tTy3clfCPSj+yOVqadoFOd6Qh6UlnXV9sPvSabSpzlt29aEMrjxarleHK1SHcIAqdRtQqqizDXSHj5RBDzwYdmRJRUSr6cT+zKSY4yt6cO+kNSgc7Cpbcox4Q/sArZBjalmgX8z0GPScsrhcWPOYiUo7D5xbD3r7gROl7VJ1G2o+UqTAkFCVNtdwkR863GMI/iqZonA/YjF0kPcozwDAW9gN9cQOTEBmucZ+kDpHU47aYsUG8o7Gp+wFvDj8LeOYz9QJaOOBlLr9INoJd45BVb4zf/vASFt8Dxx9Aa575J+GvZz2siPlwiS8OcRG6S5+9GZVmSW00CZYxv2P3Xzz0smz3bCvvKciTIIZN/V0Pg/F34K924S3zpKdzXoDTI2pbpIBzATs3Y69/IIzEehgrFOW12VzOesgxuq/vcN7cdIoSjNzgzVIIkNpxWgOM9e3Ww0dkn5oMfe4cSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAmamau3Zfl8ERx1gjkxpk513qdmbPN0JMRif5rkQrSaYyXJY9OJInxuz0QKRSODYMLWhOZ2v8QhASOe9jb6fhZCR5z0XpVJtRI5Ymupa/nwizWHFtmqGpCerJiMJUU5VwDBkZv5SEXMv/srbpyw5vnvIzlu8X3EmssQ5s6QAAAAMb6evO+2606PWXzaqvJdDGxu+TC0vbg5HymAgNFL11hBUpTWpkpIQZNJOhxYNo4fHw1td28kruB5B+oQEEFRI0G3fbh12Whk9nL4UbO63msHLSF7V9bN5E6jPWFfv8AqQbd9uHudY/eGEJdvORszdq2GvxNg7kNJ/69+SjYoYv8DgNoX46QkFPkWBIcZvWnau3HcGqhHIL4qpUqjyt4ealz4Qr5tgFHgXhwbDrryxB0gchU1jcxExssnWMUu9OTnAYPAAUCgBoGAA8ACQMgTgAAAAAAAA0GAAYADgsSAQENBgAEABALEgEBFAoAAAMBBQoTCw0MEdQvX1xyZoP6eOoAAJjyAAABFA8KEhIRAAMFDhAGBAkCCAc67/sJfNLGNSsA+48RAAAAAADwDsYcAAAAABOcEgWpb3YWFQAAAAAAAACRB3ZEBbaTMRUAAAAAAAAAAAA="
+  ],
+  "summary": {
+   "action": "open",
+   "pool": "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM",
+   "positionMint": "3bhqKSEwfY2Gn9AK6dHduq4Y2xLaJGPAZ1ebNDs7LLrU",
+   "range": {
+    "tickLower": 60024,
+    "tickUpper": 62104,
+    "lowerPrice": 40427.68437175202,
+    "upperPrice": 49774.57978905254,
+    "price": 44693.37680073139
+   },
+   "depositMax": {
+    "cbBTC": 0.01150971,
+    "USDC": 482.742
+   },
+   "swap": {
+    "from": "USDC",
+    "amountIn": 517.258,
+    "to": "cbBTC",
+    "estOut": 0.01156755,
+    "minOut": 0.01150971,
+    "tradeFee": 0.206904
+   },
+   "rentLamports": "0",
+   "guard": "warn",
+   "warnings": [
+    "cbBTC can still be minted by its issuer (normal for this issuer-backed token).",
+    "The issuer of cbBTC can freeze token accounts (normal for regulated stablecoins and wrapped assets).",
+    "USDC can still be minted by its issuer (normal for this issuer-backed token).",
+    "The issuer of USDC can freeze token accounts (normal for regulated stablecoins and wrapped assets)."
+   ],
+   "risk": [
+    "Below 40427.7 USDC the position becomes 100 % cbBTC.",
+    "Above 49774.6 USDC it becomes 100 % USDC."
+   ],
+   "text": "Open a cbBTC/USDC position (swap first, then deposit)."
+  },
+  "expiresAt": "2026-12-05T07:50:25.410Z",
+  "signers": {
+   "feePayer": "32DXokTxhwbRa3nQdzcnHNY76a7BrWHKGK6ToPRwkNUL",
+   "extra": [
+    "3bhqKSEwfY2Gn9AK6dHduq4Y2xLaJGPAZ1ebNDs7LLrU"
+   ]
+  },
+  "details": [
+   {
+    "label": "swap",
+    "bytes": 853,
+    "programs": [
+     "ComputeBudget111111111111111111111111111111",
+     "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+     "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc"
+    ]
+   },
+   {
+    "label": "open",
+    "bytes": 986,
+    "programs": [
+     "ComputeBudget111111111111111111111111111111",
+     "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+     "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc"
+    ]
+   }
+  ]
+ }
+}

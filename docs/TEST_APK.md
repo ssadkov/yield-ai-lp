@@ -31,6 +31,18 @@ $env:EXPO_PUBLIC_API_BASE = "http://localhost:3750"; npx expo run:android
 
 The first run builds the native app with Gradle (10–20 min); later runs only reload JS.
 
+### Without a phone: emulator + fakewallet
+
+Any Android emulator image works (tested: `Medium_Phone_API_36.1`). Install the MWA reference
+wallet `fakewallet` (debug APK from the `solana-mobile/mobile-wallet-adapter` v2.1.1 release); it
+approves connect and sign requests with a throwaway key. Then the same steps as above, with
+`EXPO_PUBLIC_API_BASE=http://localhost:3750` and `adb reverse` for both ports.
+
+Windows: if Gradle stops at `ninja: … Filename longer than 260 characters`, the default CMake
+3.22.1 ships an old ninja. Install CMake 4.x from the SDK Manager and point the build at it in
+`app/android/local.properties` (generated, git-ignored; forward slashes):
+`cmake.dir=C\:/Users/<you>/AppData/Local/Android/Sdk/cmake/4.1.2`.
+
 ## B. Standalone test APK, built locally
 
 Release builds block plain `http`, so the server must be on HTTPS (deployed, or a tunnel). The

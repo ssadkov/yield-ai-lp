@@ -175,12 +175,20 @@ describe("POST /api/v1/tx/open", () => {
     expect(b.summary.swap.amountIn).toBeLessThan(100);
     expect(b.transactions.length).toBeGreaterThanOrEqual(1);
     expect(b.transactions.length).toBeLessThanOrEqual(2);
+    const pda = (await getPositionAddress(address(REC.newMint)))[0] as string;
+    const pol = policy({ extraSigners: [REC.newMint], expectedPositionRefs: [REC.newMint, pda] });
+    const checks = [];
     for (const t of b.transactions) {
       const tx = parseTransaction(base64ToBytesSafe(t));
       expect(tx.feePayer).toBe(REC.owner);
       expect(tx.bytes).toBeLessThanOrEqual(1232);
       for (const s of tx.signers) expect([REC.owner, REC.newMint]).toContain(s);
+      checks.push(checkTransaction(tx, pol));
     }
+    // Found on the emulator 2026-12-05: the swap-only first tx was blocked for not touching the position.
+    for (const c of checks) expect(c.violations).toEqual([]);
+    expect(checks.some((c) => c.referencesPosition)).toBe(true);
+    if (checks.length === 2) expect(checks[0]!.referencesPosition).toBe(false);
   });
 
   it("validates ticks and amounts", async () => {

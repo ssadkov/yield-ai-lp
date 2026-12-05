@@ -192,3 +192,25 @@ verified in RN, a balance check before `/tx/open`, an app-side fuzz of the revie
 - Note: σ scaled from minute candles (≈ 14.4 %/day) is far above σ from hourly candles (≈ 3.9 %/day)
   — minute returns carry microstructure noise. The planner uses hourly σ (correct); minute σ is
   only fit for short-term spike detection, never for range width.
+
+## 2026-12-05 07:52 UTC — emulator end-to-end with fakewallet (local session)
+
+- Debug build on an Android emulator (API 36.1) against the local server (Analyst key, live
+  mainnet), wallet = MWA `fakewallet` v2.1.1. Screens checked with real data: Home (CoinGecko pool
+  list, Seeker block with SKR price, "no Genesis Token"), pool page with pool guard and token
+  safety (top holders from the Analyst plan), range planner (720 hourly candles, σ 3.93 %/day),
+  Alerts settings.
+- Connect: MWA authorize → app shows the wallet. fakewallet reports "Verification failed" for
+  `https://yieldai.app` — no Digital Asset Links file yet (added to DAPP_STORE.md checks).
+- Sign-in message (AI assistant): wallet signs → server verifies → session with the free quota.
+  The AI itself answers "provider not configured" (no AI key on the local server).
+- Bug found and fixed: a USDC-only open of 1000 USDC comes back as two transactions (swap 853 B,
+  open 986 B) and the phone-side check blocked the swap ("no Orca instruction references the
+  chosen position"; rule from 00a6ec9, every tx had to touch the position). Now a tx of nothing
+  but Orca swaps on the chosen pool may skip the position, and the bundle must reference it in at
+  least one tx. Recorded data always fit in one tx, so tests never saw this; new live fixture
+  `fixtures/server-tx-open-swap-live.json` (unsigned, never sent) + `open-swap.test.ts` (fails on
+  the old check), server single-token test now runs the check. core 49, server 77, app 64 pass;
+  typecheck clean. Re-run on the emulator: "✓ Checked on this phone", Sign enabled.
+- Not done: no transaction was signed or sent (agent rule; fakewallet has no funds). Claim,
+  close, rebalance and push still need the phone test.
