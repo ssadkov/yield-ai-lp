@@ -18,6 +18,8 @@ import {
   setTransactionMessageLifetimeUsingBlockhash,
 } from '@solana/kit'
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import { Linking } from 'react-native'
+import { WALLET_RETURN_URL } from '@/lib/wallet-return'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Client, createDefaultClient, SolanaCluster } from '@wallet-ui/react-native-kit'
 import { createContext, PropsWithChildren, useContext, useMemo } from 'react'
@@ -59,6 +61,20 @@ async function configure(chain: string, identity: DappIdentity) {
     identity,
     ...(walletMode === 'any' ? { firstConnectWalletBaseUri: ANY_WALLET_BASE_URI } : {}),
   })
+}
+
+/**
+ * Some wallets (Jupiter Mobile) keep their approval screen open after the MWA session ends, so the
+ * user sees a dead "Confirm" button and may swipe the app away mid-send. Re-opening our own
+ * single-task activity finishes whatever sits above it in our task. Only for the any-wallet path:
+ * Seeker Wallet closes itself.
+ */
+async function backToApp<T>(work: Promise<T>): Promise<T> {
+  try {
+    return await work
+  } finally {
+    if (walletMode === 'any') Linking.openURL(WALLET_RETURN_URL).catch(() => undefined)
+  }
 }
 
 async function setWalletMode(mode: WalletMode) {
@@ -115,7 +131,7 @@ export function SeekerWalletProvider({
       client,
       async connect(opts) {
         await setWalletMode(opts?.anyWallet ? 'any' : 'seeker')
-        const next = await (await seeker()).connect()
+        const next = await backToApp((await seeker()).connect())
         await setAuthorization(next)
         return toAccount(next)!
       },
@@ -136,22 +152,22 @@ export function SeekerWalletProvider({
           compileTransaction,
         )
         const payload = new Uint8Array(getTransactionEncoder().encode(transaction))
-        const [signature] = await (await seeker()).signAndSendTransactions([payload])
+        const [signature] = await backToApp((await seeker()).signAndSendTransactions([payload]))
         return getBase58Decoder().decode(signature)
       },
       async signIn(payload) {
         const client = await seeker()
-        const result = await client.signIn(payload)
+        const result = await backToApp(client.signIn(payload))
         await setAuthorization(await client.restore())
         return result
       },
       async signTransactions(payloads) {
         connected()
-        return (await seeker()).signTransactions(payloads)
+        return backToApp((await seeker()).signTransactions(payloads))
       },
       async signMessages(message) {
         const { address } = connected()
-        const [signed] = await (await seeker()).signMessages([address], [message])
+        const [signed] = await backToApp((await seeker()).signMessages([address], [message]))
         return signed
       },
     }
