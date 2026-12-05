@@ -166,3 +166,17 @@ verified in RN, a balance check before `/tx/open`, an app-side fuzz of the revie
   fee). Typecheck clean (root + app). Android bundle export not re-run after this change.
 - Open from the review (not fixed): `/alerts/subscribe` is unauthenticated and unbounded; rate
   limits and the free AI allowance are per instance without Upstash.
+
+## 2026-12-05 07:00 UTC — local server run + APK build config (local session)
+
+- Server ran locally (keyless CoinGecko, public mainnet RPC, port 3750): `/health`, `/pools/{cbBTC/USDC}`,
+  `/pools/{…}/volatility`, `/pools?token=cbBTC` (8 pools), `/plan` ($20, 7 days; σ daily ≈ 3.9 %),
+  `/positions?owner=…` all 200 with live data; no server errors in the log. Seen: a SOL/USDC
+  position labels SOL as `So11…1112` (symbol lookup for wSOL missing) — cosmetic, open.
+- Added `app/eas.json` (development / preview / production, Android APK) and `docs/TEST_APK.md`
+  (USB dev build with `adb reverse`, local release APK, EAS, push prerequisites).
+- Verified: `eas.json` parses; `expo config` resolves (`com.yieldai.lp`, scheme `yieldailp`);
+  `expo prebuild -p android --clean` succeeds. Gradle build not run yet. Release builds from
+  prebuild are signed with the debug key (testing only).
+- Next: install on a phone via the USB dev build (A in TEST_APK.md); EAS needs the owner's Expo
+  login (`eas init` → projectId for push) and FCM credentials for push.

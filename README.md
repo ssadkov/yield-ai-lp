@@ -121,6 +121,9 @@ Server env (see [.env.example](.env.example)): `COINGECKO_PLAN`, `COINGECKO_API_
 App env (public, baked into the APK): `EXPO_PUBLIC_API_BASE`, `EXPO_PUBLIC_SOLANA_RPC_URL`,
 `EXPO_PUBLIC_FEE_RECIPIENT`, `EXPO_PUBLIC_FEE_BPS_MAX`.
 
+Phone testing (USB dev build, local test APK, EAS profiles in [app/eas.json](app/eas.json)):
+[docs/TEST_APK.md](docs/TEST_APK.md).
+
 `server/vercel.json` schedules `/api/v1/cron/check-alerts` every 5 minutes (Vercel sends
 `Authorization: Bearer $CRON_SECRET`).
 
