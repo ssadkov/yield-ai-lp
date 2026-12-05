@@ -232,3 +232,9 @@ verified in RN, a balance check before `/tx/open`, an app-side fuzz of the revie
   twice); test `rpc-resend.test.ts`. The signed open transaction simulates without error against
   the post-swap balances.
 - UX note: Jupiter keeps its screen open after signing; the user has to switch back to the app.
+- 21:52 UTC: open landed (`2JFrkraJ…`, ≈ $18, two-token mode); the earlier two failures were not
+  enough tokens in the wallet (the app does not read balances yet).
+- Jupiter leaves its approval sheet up after the session closes. In any-wallet mode the app now
+  opens `yieldailp://wallet-return` after each wallet call (`+native-intent` keeps it from
+  navigating). Verified on the phone with claim (`3VRSXgN8…`, 22:01:50 UTC): Android allowed the
+  start (`BAL_ALLOW_VISIBLE_WINDOW`) and Jupiter's window was removed 18 ms after the session closed.
