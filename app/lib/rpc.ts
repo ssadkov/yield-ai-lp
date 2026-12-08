@@ -1,4 +1,5 @@
 import { AppConfig } from '@/constants/app-config'
+import { explainRpcError, type RpcErrorBody } from './rpc-errors'
 
 type FetchFn = typeof fetch
 
@@ -8,8 +9,8 @@ async function rpc<T>(method: string, params: unknown[], url = AppConfig.rpcUrl,
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
   })
-  const j = (await res.json()) as { result?: T; error?: { message?: string } }
-  if (j.error) throw new Error(j.error.message ?? `${method} failed`)
+  const j = (await res.json()) as { result?: T; error?: RpcErrorBody }
+  if (j.error) throw new Error(explainRpcError(j.error, `${method} failed`))
   return j.result as T
 }
 

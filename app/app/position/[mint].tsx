@@ -32,10 +32,17 @@ function startAction(p: PositionView, action: 'claim' | 'close') {
     build: (owner) =>
       action === 'claim'
         ? api.txClaim({ owner, positionMint: p.positionMint })
-        : api.txClose({ owner, positionMint: p.positionMint, slippageBps: 50 }),
+        : api.txClose({ owner, positionMint: p.positionMint, slippageBps: EXIT_SLIPPAGE_BPS }),
   })
   router.push('/review')
 }
+
+/**
+ * Close and rebalance run when the price is often near a range edge, where the smaller token's
+ * amount swings tens of percent per 0.5 % of price; 0.5 % failed on the phone (2026-12-08, Orca
+ * TokenMinSubceeded). 1 % still caps the loss to price moves while signing.
+ */
+const EXIT_SLIPPAGE_BPS = 100
 
 /** widthPct 0 = keep the current width, re-centred on the current price; the server snaps ticks. */
 function startRebalance(p: PositionView, widthPct: number) {
@@ -48,6 +55,7 @@ function startRebalance(p: PositionView, widthPct: number) {
     needsDeviceKey: true,
     notes: [
       'Closes the old range (collecting fees), swaps to the new ratio if needed, and opens a new range around the current price.',
+      'If the price moves more than 1 % while you sign, the network rejects it and nothing changes.',
       `Below the new range the position becomes 100 % ${p.tokenA.symbol}; above it 100 % ${p.tokenB.symbol}.`,
     ],
     build: (owner, key) =>
@@ -55,7 +63,7 @@ function startRebalance(p: PositionView, widthPct: number) {
         owner,
         positionMint: p.positionMint,
         newPositionMint: key!.address,
-        slippageBps: 50,
+        slippageBps: EXIT_SLIPPAGE_BPS,
         ...(widthPct ? { widthPct } : {}),
       }),
   })

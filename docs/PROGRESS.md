@@ -238,3 +238,14 @@ verified in RN, a balance check before `/tx/open`, an app-side fuzz of the revie
   opens `yieldailp://wallet-return` after each wallet call (`+native-intent` keeps it from
   navigating). Verified on the phone with claim (`3VRSXgN8…`, 22:01:50 UTC): Android allowed the
   start (`BAL_ALLOW_VISIBLE_WINDOW`) and Jupiter's window was removed 18 ms after the session closed.
+
+## 2026-12-08 19:36 UTC — rebalance on the phone: close rejected by slippage
+
+- Rebalance of `DjQemy…` (price 2.6 % below the upper edge) failed at the close: Orca
+  `InstructionError [2, Custom 6018]` (min amount not met). Close min cbBTC was 5064 raw; the
+  position held ≈ 4750 by then — price rose > 0.5 % between building and sending. Near an edge the
+  smaller token's amount swings ~20 % per 0.5 % of price. Nothing changed on chain.
+- Close and rebalance now use 1 % slippage (`EXIT_SLIPPAGE_BPS`); the review sheet says so. RPC
+  send errors are explained (`lib/rpc-errors.ts`: Whirlpool slippage, insufficient funds) instead of
+  a bare "Transaction simulation failed". A fresh close builds and simulates clean on mainnet
+  (2026-12-08 19:4x UTC) at 50 and 100 bps.
