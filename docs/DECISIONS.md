@@ -11,7 +11,7 @@ One entry per decision: date, decision, why, how to revert. Owner decisions are 
 - 2026-12-05 (owner) — Yield AI takes a share of the collected trading fees on claim / close /
   rebalance, in the same transaction (SPEC §8). The fee funds the AI assistant (SPEC §9).
   **Rate: 10 % (`FEE_BPS=1000`), set by the owner 2026-12-05.** The fee is active only when both
-  `FEE_BPS > 0` and `FEE_RECIPIENT` are set; the recipient address is not chosen yet.
+  `FEE_BPS > 0` and `FEE_RECIPIENT` are set; recipient chosen by the owner 2026-12-08: `4HfKpcmwZoF2u1ZVmHBJ6496y8VjNZGTHpJQTLQZ2E4B` (system wallet with USDC and cbBTC token accounts; set on Vercel production and pinned in the app as `EXPO_PUBLIC_FEE_RECIPIENT`).
 - 2026-12-05 (owner) — Add the AI assistant by reusing the Yield AI private advisor
   (github.com/ssadkov/yield-ai-agent).
 - 2026-12-05 — **App scaffold via local template path.** `npx solana-mobile@0.6.0 create` runs

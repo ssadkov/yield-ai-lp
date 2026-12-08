@@ -278,3 +278,13 @@ verified in RN, a balance check before `/tx/open`, an app-side fuzz of the revie
   and are lost between invocations — push alerts need Upstash before the demo.
 - `server/package.json` now lists `@types/node` and `typescript`: Vercel installs only the server
   workspace, not the root devDependencies.
+
+## 2026-12-08 20:25 UTC — Yield AI fee on
+
+- Owner chose the fee recipient `4HfKpcmwZoF2u1ZVmHBJ6496y8VjNZGTHpJQTLQZ2E4B` (system wallet; its
+  USDC and cbBTC ATAs already exist, so users never pay their rent). Set as FEE_RECIPIENT on Vercel
+  production (health: `fee.active: true`, 1000 bps) and pinned in the app build
+  (`EXPO_PUBLIC_FEE_RECIPIENT`, git-ignored `app/.env.local`; the release build must carry it).
+- Live check: claim / close for the new test position build and simulate clean; the fee is skipped
+  there because 10 % of $0.0006 collected is under the $0.01 minimum. A real fee transfer has not
+  been signed on the phone yet.
