@@ -1,0 +1,15 @@
+# Only the server and the shared core package are built on Vercel (rootDirectory = server).
+/app/
+/reference/
+/docs/
+/fixtures/
+**/node_modules
+**/.next
+**/.env
+**/.env.*
+!**/.env.example
+**/*.tsbuildinfo
+/server/test/
+/packages/core/test/
+/server/vitest.config.ts
+/packages/core/vitest.config.ts

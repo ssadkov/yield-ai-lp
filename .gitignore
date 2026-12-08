@@ -20,3 +20,6 @@ app/ios/
 server/.data/
 *.tsbuildinfo
 next-env.d.ts
+
+# Vercel CLI link (local)
+.vercel

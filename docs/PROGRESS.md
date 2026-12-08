@@ -262,3 +262,19 @@ verified in RN, a balance check before `/tx/open`, an app-side fuzz of the revie
   confirmed transaction's collect_fees inner transfers (`lib/collected.ts`), and the Yield AI fee
   from the checked transactions. Test fixture: the live rebalance close
   (`fixtures/rebalance-close-live.json`). Not yet seen on the phone.
+
+## 2026-12-08 20:10 UTC — server deployed to Vercel
+
+- Project `edbiz/yield-ai-lp` (rootDirectory `server`, Next.js), production
+  **https://yield-ai-lp.vercel.app** (public; the team `*-edbiz.vercel.app` aliases sit behind
+  Vercel login). Deployed with the CLI from this folder; `.vercelignore` uploads only `server/` and
+  `packages/core/` (anchored paths: an unanchored `app/` also dropped `server/src/app`).
+- Env (production): COINGECKO_API_KEY, COINGECKO_PLAN, ORCA_API_ENABLED, SOLANA_RPC_URL copied from
+  the local `server/.env.local`; new CRON_SECRET and SESSION_SECRET; FEE_BPS=1000; **FEE_RECIPIENT
+  not set** (fee off until the owner picks the address); no AI_* (assistant off); no Upstash.
+- Smoke test 20:09 UTC: health, pools, pool, candles, plan, positions, seeker → 200; cron without
+  secret → 401; `/tx/close` for the live test position builds and simulates clean on mainnet.
+- Open: without UPSTASH_REDIS_REST_* alert subscriptions and AI credits live in function memory
+  and are lost between invocations — push alerts need Upstash before the demo.
+- `server/package.json` now lists `@types/node` and `typescript`: Vercel installs only the server
+  workspace, not the root devDependencies.
