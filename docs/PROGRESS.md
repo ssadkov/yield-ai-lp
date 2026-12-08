@@ -249,3 +249,16 @@ verified in RN, a balance check before `/tx/open`, an app-side fuzz of the revie
   send errors are explained (`lib/rpc-errors.ts`: Whirlpool slippage, insufficient funds) instead of
   a bare "Transaction simulation failed". A fresh close builds and simulates clean on mainnet
   (2026-12-08 19:4x UTC) at 50 and 100 bps.
+
+## 2026-12-08 20:00 UTC — wallet balance in the planner, collected fees on the result screen
+
+- Rebalance confirmed on the phone (19:43 UTC: close `3TEMtKiV…`, swap + open `58nH7Q7q…`). The
+  close collected 0.00000283 cbBTC + 0.133156 USDC of fees to the wallet; the new position holds
+  only the principal (by design). No Yield AI fee: `FEE_RECIPIENT` empty for the phone test.
+- Planner reads SOL and pool-token balances from the phone's RPC (`lib/balances.ts`), shows them,
+  blocks Review when a token is short (same raw amounts the open request sends), warns below
+  0.01 SOL (estimate for rent + fees) and offers "Use the most your wallet covers" (1 % margin).
+- Result screen after claim / close / rebalance shows fees actually collected, read from the
+  confirmed transaction's collect_fees inner transfers (`lib/collected.ts`), and the Yield AI fee
+  from the checked transactions. Test fixture: the live rebalance close
+  (`fixtures/rebalance-close-live.json`). Not yet seen on the phone.

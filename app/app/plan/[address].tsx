@@ -10,9 +10,19 @@ import { amount, days, pct, price, rawFromUi, usd } from '@/lib/format'
 import { setIntent } from '@/lib/intent'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import type { Plan } from '@/lib/types'
+import { maxDepositUsd, shortfalls, spendable, walletBalances, type DepositNeed } from '@/lib/balances'
 
 const WIDTHS = [2, 5, 10, 15, 20, 30]
 const DAYS = [1, 3, 7, 14, 30]
+
+/** Raw token amounts this deposit takes from the wallet (same numbers startOpen sends). */
+function depositNeeds(plan: Plan, deposit: 'both' | 'A' | 'B', amountUsd: number): DepositNeed[] {
+  const { tokenA: A, tokenB: B } = plan.pool
+  const need = (t: typeof A, raw: string | bigint) => ({ mint: t.mint, symbol: t.symbol, decimals: t.decimals, needRaw: BigInt(raw) })
+  if (deposit === 'B' && B.priceUsd) return [need(B, rawFromUi(amountUsd / B.priceUsd, B.decimals))]
+  if (deposit === 'A' && A.priceUsd) return [need(A, rawFromUi(amountUsd / A.priceUsd, A.decimals))]
+  return [need(A, plan.deposit.maxARaw), need(B, plan.deposit.maxBRaw)]
+}
 
 function startOpen(plan: Plan, deposit: 'both' | 'A' | 'B', amountUsd: number) {
   const { pool } = plan
@@ -73,6 +83,30 @@ export default function PlanScreen() {
   })
   const candles = useQuery({ queryKey: ['candles', address], queryFn: () => api.candles(address) })
   const plan = q.data?.plan
+  const owner = wallet.account?.address
+  const mints = plan ? [plan.pool.tokenA.mint, plan.pool.tokenB.mint] : []
+  const bal = useQuery({
+    queryKey: ['balances', owner, ...mints],
+    queryFn: () => walletBalances(owner!, mints),
+    enabled: !!owner && mints.length === 2,
+    refetchInterval: 30_000,
+  })
+  const funds = (() => {
+    if (!plan || !bal.data) return null
+    const { tokenA: A, tokenB: B } = plan.pool
+    const ui = (mint: string, d: number) => Number(spendable(bal.data!, mint)) / 10 ** d
+    const haveA = ui(A.mint, A.decimals)
+    const haveB = ui(B.mint, B.decimals)
+    const valA = plan.deposit.amountA * (A.priceUsd ?? 0)
+    const valB = plan.deposit.amountB * (B.priceUsd ?? 0)
+    const max = maxDepositUsd({
+      deposit,
+      haveAUsd: haveA * (A.priceUsd ?? 0),
+      haveBUsd: haveB * (B.priceUsd ?? 0),
+      shareA: valA + valB > 0 ? valA / (valA + valB) : 0.5,
+    })
+    return { haveA, haveB, sol: Number(bal.data.lamports) / 1e9, max, ...shortfalls(bal.data, depositNeeds(plan, deposit, amountUsd)) }
+  })()
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
@@ -245,9 +279,37 @@ export default function PlanScreen() {
                 The right share is swapped on Orca first (in the same or the next transaction).
               </Text>
             )}
+            {funds ? (
+              <View style={{ gap: 4 }}>
+                <Text style={s.small}>
+                  In your wallet: {amount(funds.haveA, plan.pool.tokenA.symbol)} ·{' '}
+                  {amount(funds.haveB, plan.pool.tokenB.symbol)} · {amount(funds.sol, 'SOL')}
+                </Text>
+                {funds.tokens.map((t) => (
+                  <Text key={t.symbol} style={[s.small, { color: colors.warn }]}>
+                    Not enough {t.symbol}: this needs {amount(t.needUi, t.symbol)}, the wallet has{' '}
+                    {amount(t.haveUi, t.symbol)}.
+                  </Text>
+                ))}
+                {funds.lowSol ? (
+                  <Text style={[s.small, { color: colors.warn }]}>
+                    Keep about 0.01 SOL for account rent and network fees (estimate).
+                  </Text>
+                ) : null}
+                {funds.max >= 1 && (funds.tokens.length > 0 || amountUsd > funds.max) ? (
+                  <Button
+                    kind="secondary"
+                    title={`Use the most your wallet covers: ${usd(funds.max)}`}
+                    onPress={() => setAmountText(String(funds.max))}
+                  />
+                ) : null}
+              </View>
+            ) : bal.isLoading && owner ? (
+              <Text style={s.small}>Reading your wallet balance…</Text>
+            ) : null}
             <Button
               title={wallet.account ? 'Review & sign' : 'Connect a wallet to continue'}
-              disabled={!wallet.account || plan.guard.verdict === 'blocked'}
+              disabled={!wallet.account || plan.guard.verdict === 'blocked' || !!funds?.tokens.length}
               onPress={() => startOpen(plan, deposit, amountUsd)}
             />
           </Card>

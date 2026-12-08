@@ -11,7 +11,9 @@ import { checkResponse, type CheckedTx } from '@/lib/tx-check'
 import { generateDeviceKey, type DeviceKey } from '@/lib/sign'
 import { executeSigned, resolveEntry } from '@/lib/execute'
 import { journal } from '@/lib/use-journal'
-import { readAccounts, sendRawTransaction, signatureStatuses, waitForConfirmation } from '@/lib/rpc'
+import { getTransaction, readAccounts, sendRawTransaction, signatureStatuses, waitForConfirmation } from '@/lib/rpc'
+import { collectedFees } from '@/lib/collected'
+import { amount, usd } from '@/lib/format'
 import type { JournalEntry } from '@/lib/journal'
 import type { TxResponse } from '@/lib/types'
 
@@ -48,6 +50,44 @@ function SummaryLines({ summary }: { summary: TxResponse['summary'] }) {
   )
 }
 
+type TokenInfo = NonNullable<ReturnType<typeof getIntent>>['tokens']
+
+/** Fees collected (from chain) and the Yield AI share (from the checked transactions). */
+function CollectedLines({
+  collected,
+  checked,
+  tokens,
+}: {
+  collected: Record<string, bigint> | null
+  checked: { txs: CheckedTx[] } | null
+  tokens: TokenInfo
+}) {
+  if (!collected || !tokens) return null
+  const fee: Record<string, bigint> = {}
+  for (const t of checked?.txs ?? [])
+    for (const f of t.result.feeTransfers) fee[f.mint] = (fee[f.mint] ?? 0n) + f.amountRaw
+  const fmt = (m: Record<string, bigint>) => {
+    let total = 0
+    const parts = tokens
+      .filter((t) => (m[t.mint] ?? 0n) > 0n)
+      .map((t) => {
+        const ui = Number(m[t.mint]) / 10 ** t.decimals
+        total += ui * (t.priceUsd ?? 0)
+        return amount(ui, t.symbol)
+      })
+    return parts.length ? `${parts.join(' + ')} (${usd(total)})` : null
+  }
+  const gross = fmt(collected)
+  const ours = fmt(fee)
+  return (
+    <View style={{ gap: 6 }}>
+      <KV k="Fees collected" v={gross ?? 'none'} hint="read from the confirmed transaction" />
+      {ours ? <KV k="Yield AI fee" v={ours} hint="sent in the same transaction" /> : null}
+      {gross ? <Text style={s.small}>Collected fees go to your wallet; a rebalance re-deposits only the principal.</Text> : null}
+    </View>
+  )
+}
+
 export default function Review() {
   const intent = getIntent()
   const wallet = useSeekerWallet()
@@ -60,6 +100,31 @@ export default function Review() {
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState('')
   const [done, setDone] = useState<JournalEntry | null>(null)
+  const [collected, setCollected] = useState<Record<string, bigint> | null>(null)
+
+  // After claim / close / rebalance: what the collect-fee instructions actually paid out, from chain.
+  useEffect(() => {
+    if (!done || !checked || !intent || intent.action === 'open') return
+    const sent = done.txs
+      .map((t, i) => ({ t, wire: checked.txs[i]?.bytes }))
+      .filter((x): x is { t: (typeof done.txs)[number]; wire: Uint8Array } => x.t.status === 'confirmed' && !!x.t.txId && !!x.wire)
+    if (!sent.length) return
+    let stop = false
+    const getTx = async (id: string) => {
+      for (let i = 0; i < 6 && !stop; i++) {
+        const tx = await getTransaction(id).catch(() => null)
+        if (tx) return tx
+        await new Promise((r) => setTimeout(r, 2000))
+      }
+      return null
+    }
+    collectedFees(sent.map((x) => ({ wire: x.wire, txId: x.t.txId! })), getTx)
+      .then((c) => !stop && setCollected(c))
+      .catch(() => undefined)
+    return () => {
+      stop = true
+    }
+  }, [done, checked, intent])
 
   useEffect(() => {
     journal.unresolved().then(setPending)
@@ -149,6 +214,7 @@ export default function Review() {
             {done.status === 'confirmed' ? 'Done' : done.status === 'failed' ? 'Failed' : 'Waiting for confirmation'}
           </Text>
           {done.note ? <Text style={s.text}>{done.note}</Text> : null}
+          <CollectedLines collected={collected} checked={checked} tokens={intent.tokens} />
           {done.txs.map((t) => (
             <Button
               key={t.txId}

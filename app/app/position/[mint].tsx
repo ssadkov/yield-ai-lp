@@ -20,6 +20,7 @@ function startAction(p: PositionView, action: 'claim' | 'close') {
     pool: p.pool,
     tokenMints: [p.tokenA.mint, p.tokenB.mint],
     positionMints: [p.positionMint],
+    tokens: [p.tokenA, p.tokenB],
     needsDeviceKey: false,
     notes:
       action === 'close'
@@ -52,6 +53,7 @@ function startRebalance(p: PositionView, widthPct: number) {
     pool: p.pool,
     tokenMints: [p.tokenA.mint, p.tokenB.mint],
     positionMints: [p.positionMint],
+    tokens: [p.tokenA, p.tokenB],
     needsDeviceKey: true,
     notes: [
       'Closes the old range (collecting fees), swaps to the new ratio if needed, and opens a new range around the current price.',
