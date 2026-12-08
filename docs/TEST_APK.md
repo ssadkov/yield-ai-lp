@@ -46,13 +46,18 @@ Windows: if Gradle stops at `ninja: … Filename longer than 260 characters`, th
 ## B. Standalone test APK, built locally
 
 Release builds block plain `http`, so the server must be on HTTPS (deployed, or a tunnel). The
-release build is signed with the debug key from `expo prebuild`: fine for testing, **never** for
-the dApp Store (see `DAPP_STORE.md`).
+config plugin `plugins/with-release-signing.js` signs the release build with the owner's release
+key when `~/.yieldai-keys/yield-ai-lp-release.properties` exists (see `DAPP_STORE.md`); on any
+other machine it falls back to the debug key and Gradle prints a warning — fine for testing,
+**never** for the dApp Store. The `EXPO_PUBLIC_*` values come from `app/.env.local` at bundle time.
 
 ```powershell
 cd app; npx expo prebuild -p android --clean
-cd android; .\gradlew.bat assembleRelease
+cd android; $env:NODE_ENV='production'; .\gradlew.bat assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
 ```
+
+Check the signer before publishing:
+`& "$env:ANDROID_HOME\build-tools\<version>\apksigner.bat" verify --print-certs app-release.apk`.
 
 The APK is `app/android/app/build/outputs/apk/release/app-release.apk`; install it with
 `adb install -r <path>`. `app/android/` is generated and git-ignored.

@@ -6,9 +6,15 @@ it on a machine with the Android toolchain.
 
 ## Build
 
-- [ ] Release APK signed with a **dedicated release keystore** (never the Expo debug key). Keep
+- [x] Release APK signed with a **dedicated release keystore** (never the Expo debug key). Keep
       the keystore and passwords out of the repo (`*.keystore`, `*.jks` are git-ignored); store
       them in a password manager. Losing the key means a new app listing.
+      Created 2026-12-09 on the owner's machine: `~/.yieldai-keys/yield-ai-lp-release.jks`
+      (alias `yield-ai-lp`, RSA 4096, valid to 2054) plus `yield-ai-lp-release.properties` with
+      its passwords. The config plugin `app/plugins/with-release-signing.js` reads that file (or
+      `$YIELDAI_LP_SIGNING_PROPERTIES`); without it the release build falls back to the debug key
+      with a Gradle warning. Certificate SHA-256 (public; goes into `assetlinks.json`):
+      `3E:B1:90:58:32:D2:BD:83:C7:C0:3A:19:83:4E:1B:A9:A3:C4:F5:1A:A8:72:94:CC:3D:AD:7D:35:7D:39:DE:19`
 - [ ] `app.json`: `android.package` = `com.yieldai.lp` (set), `version` and `android.versionCode`
       bumped per release.
 - [ ] Build-time env in the APK (public, not secret): `EXPO_PUBLIC_API_BASE` (deployed server),

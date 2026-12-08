@@ -53,7 +53,8 @@
         {
           "color": "#4cc38a"
         }
-      ]
+      ],
+      "./plugins/with-release-signing"
     ],
     "experiments": {
       "reactCompiler": true,
