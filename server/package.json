@@ -20,6 +20,7 @@
     "@solana-program/token-2022": "^0.6.1",
     "@solana/kit": "^5.5.1",
     "@solana/rpc-spec-types": "^5.5.1",
+    "@vercel/analytics": "^2.0.1",
     "@yield-ai-lp/core": "^0.1.0",
     "next": "^16.5.0",
     "react": "^19.3.1",
