@@ -1,5 +1,13 @@
 import { AppConfig } from '@/constants/app-config'
-import type { ApiError, FinderResponse, PlanResponse, PoolOverview, PositionsResponse, TxResponse } from './types'
+import type {
+  FeaturedResponse,
+  ApiError,
+  FinderResponse,
+  PlanResponse,
+  PoolOverview,
+  PositionsResponse,
+  TxResponse,
+} from './types'
 
 export class ApiRequestError extends Error {
   constructor(
@@ -39,6 +47,7 @@ export function createApi(base: string = AppConfig.apiBase, fetchFn: FetchFn = (
     findPools: (token?: string, sort: 'volume' | 'tvl' | 'feeApr' = 'volume') =>
       call<FinderResponse>(`/api/v1/pools?${new URLSearchParams({ ...(token ? { token } : {}), sort }).toString()}`),
     trending: () => call<FinderResponse>('/api/v1/pools/trending'),
+    featured: () => call<FeaturedResponse>('/api/v1/pools/featured'),
     pool: (address: string) => call<PoolOverview>(`/api/v1/pools/${address}`),
     volatility: (address: string, interval = 'hour', window = '30d') =>
       call<{ volatility: { sigmaDaily: number } } & Record<string, unknown>>(

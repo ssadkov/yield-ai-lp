@@ -79,6 +79,12 @@ export interface FinderRow {
   name: string
   baseSymbol?: string
   quoteSymbol?: string
+  baseMint?: string
+  quoteMint?: string
+  baseImageUrl?: string | null
+  quoteImageUrl?: string | null
+  basePriceUsd?: number | null
+  quotePriceUsd?: number | null
   tvlUsd: number | null
   volume24hUsd: number | null
   priceChange24hPct: number | null
@@ -86,6 +92,16 @@ export interface FinderRow {
   feeAprPct: number | null
   isDefault: boolean
   guard: { verdict: 'ok' | 'warn' | 'blocked'; reasons: string[] }
+}
+
+export interface FeaturedRow extends FinderRow {
+  kind: string
+  blurb: string
+}
+
+export interface FeaturedResponse extends Meta {
+  pools: FeaturedRow[]
+  note?: string
 }
 
 export interface FinderResponse extends Meta {

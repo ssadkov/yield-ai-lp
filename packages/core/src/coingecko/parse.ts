@@ -67,6 +67,8 @@ export function parsePool(item: unknown, included?: unknown): PoolMarket {
     quoteSymbol: str(tokAttr(quoteTok)?.symbol) ?? nameQuote?.trim(),
     baseCoinGeckoId: str(tokAttr(baseTok)?.coingecko_coin_id),
     quoteCoinGeckoId: str(tokAttr(quoteTok)?.coingecko_coin_id),
+    baseImageUrl: str(tokAttr(baseTok)?.image_url),
+    quoteImageUrl: str(tokAttr(quoteTok)?.image_url),
     basePriceUsd: num(a.base_token_price_usd),
     quotePriceUsd: num(a.quote_token_price_usd),
     basePriceInQuote: num(a.base_token_price_quote_token),

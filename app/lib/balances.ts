@@ -23,14 +23,20 @@ async function rpc<T>(method: string, params: unknown[], f: FetchFn): Promise<T>
   return j.result as T
 }
 
-type TokenAccounts = { value: Array<{ account: { data: { parsed: { info: { tokenAmount: { amount: string } } } } } }> }
+type TokenAccounts = {
+  value: Array<{ account: { data: { parsed: { info: { tokenAmount: { amount: string; decimals?: number } } } } } }>
+}
 
 /** SOL and token balances of `owner` for `mints`, read from the phone's own RPC. */
 export async function walletBalances(owner: string, mints: string[], f: FetchFn = fetch): Promise<WalletBalances> {
   const [sol, ...perMint] = await Promise.all([
     rpc<{ value: number }>('getBalance', [owner, { commitment: 'confirmed' }], f),
     ...mints.map((mint) =>
-      rpc<TokenAccounts>('getTokenAccountsByOwner', [owner, { mint }, { encoding: 'jsonParsed', commitment: 'confirmed' }], f),
+      rpc<TokenAccounts>(
+        'getTokenAccountsByOwner',
+        [owner, { mint }, { encoding: 'jsonParsed', commitment: 'confirmed' }],
+        f,
+      ),
     ),
   ])
   const tokens: Record<string, bigint> = {}
@@ -97,4 +103,37 @@ export function maxDepositUsd(p: {
   else if (shareA >= 1) max = haveAUsd
   else max = Math.min(haveAUsd / shareA, haveBUsd / (1 - shareA))
   return Math.max(0, Math.floor(max * 0.99 * 100) / 100)
+}
+
+/** Whole-token amounts (raw / 10^decimals) of `mints` in the wallet; SOL counts native SOL above the reserve. */
+export async function walletAmounts(
+  owner: string,
+  mints: string[],
+  f: FetchFn = fetch,
+): Promise<Record<string, number>> {
+  const [sol, ...perMint] = await Promise.all([
+    rpc<{ value: number }>('getBalance', [owner, { commitment: 'confirmed' }], f),
+    ...mints.map((mint) =>
+      rpc<TokenAccounts>(
+        'getTokenAccountsByOwner',
+        [owner, { mint }, { encoding: 'jsonParsed', commitment: 'confirmed' }],
+        f,
+      ),
+    ),
+  ])
+  const out: Record<string, number> = {}
+  mints.forEach((mint, i) => {
+    const accs = (perMint[i] as TokenAccounts).value
+    let ui = 0
+    for (const a of accs) {
+      const t = a.account.data.parsed.info.tokenAmount
+      ui += Number(t.amount) / 10 ** (t.decimals ?? 0)
+    }
+    if (mint === WSOL_MINT) {
+      const free = BigInt((sol as { value: number }).value) - SOL_RESERVE_LAMPORTS
+      if (free > 0n) ui += Number(free) / 1e9
+    }
+    out[mint] = ui
+  })
+  return out
 }

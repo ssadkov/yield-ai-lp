@@ -1,8 +1,10 @@
 export function usd(n: number | null | undefined, digits = 2): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return '—'
-  if (Math.abs(n) >= 1_000_000) return `$${(n / 1_000_000).toFixed(2)}M`
-  if (Math.abs(n) >= 10_000) return `$${Math.round(n).toLocaleString('en-US')}`
-  return `$${n.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`
+  const sign = n < 0 && Math.abs(n) >= 0.5 * 10 ** -digits ? '−' : ''
+  const a = Math.abs(n)
+  if (a >= 1_000_000) return `${sign}$${(a / 1_000_000).toFixed(2)}M`
+  if (a >= 10_000) return `${sign}$${Math.round(a).toLocaleString('en-US')}`
+  return `${sign}$${a.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`
 }
 
 export function pct(n: number | null | undefined, digits = 1, sign = false): string {

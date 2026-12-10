@@ -22,6 +22,10 @@ export interface FinderRow {
   quoteMint: string;
   baseSymbol?: string;
   quoteSymbol?: string;
+  baseImageUrl?: string | null;
+  quoteImageUrl?: string | null;
+  basePriceUsd: number | null;
+  quotePriceUsd: number | null;
   tvlUsd: number | null;
   volume24hUsd: number | null;
   priceChange24hPct: number | null;
@@ -77,6 +81,10 @@ export async function enrichRows(deps: Deps, pools: PoolMarket[]): Promise<{ row
       quoteMint: p.quoteMint,
       baseSymbol: p.baseSymbol,
       quoteSymbol: p.quoteSymbol,
+      baseImageUrl: p.baseImageUrl ?? null,
+      quoteImageUrl: p.quoteImageUrl ?? null,
+      basePriceUsd: p.basePriceUsd,
+      quotePriceUsd: p.quotePriceUsd,
       tvlUsd: p.reserveUsd,
       volume24hUsd: v24,
       priceChange24hPct: p.priceChangePct.h24 ?? null,

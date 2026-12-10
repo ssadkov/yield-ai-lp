@@ -33,6 +33,9 @@ export interface PoolMarket {
   quoteSymbol?: string;
   baseCoinGeckoId?: string | null;
   quoteCoinGeckoId?: string | null;
+  /** Token logos from CoinGecko (only when the response included the tokens). */
+  baseImageUrl?: string | null;
+  quoteImageUrl?: string | null;
   basePriceUsd: number | null;
   quotePriceUsd: number | null;
   /** Price of the base token in quote tokens. */

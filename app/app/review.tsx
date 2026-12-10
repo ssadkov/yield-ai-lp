@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Linking, ScrollView, Text, View } from 'react-native'
 import { router } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
-import { Button, Card, Empty, ErrorBox, KV, Loading } from '@/components/ui'
-import { colors, s } from '@/constants/theme'
+import { Button, Card, Empty, ErrorBox, KV, Label, Loading, Spoiler } from '@/components/ui'
+import { colors, F, s } from '@/constants/theme'
 import { AppConfig } from '@/constants/app-config'
 import { getIntent } from '@/lib/intent'
 import { checkResponse, type CheckedTx } from '@/lib/tx-check'
@@ -18,7 +18,7 @@ import type { JournalEntry } from '@/lib/journal'
 import type { TxResponse } from '@/lib/types'
 
 function SummaryLines({ summary }: { summary: TxResponse['summary'] }) {
-  const lines: Array<[string, string]> = []
+  const lines: [string, string][] = []
   const fmtObj = (o: unknown) =>
     o && typeof o === 'object'
       ? Object.entries(o as Record<string, number>)
@@ -83,7 +83,9 @@ function CollectedLines({
     <View style={{ gap: 6 }}>
       <KV k="Fees collected" v={gross ?? 'none'} hint="read from the confirmed transaction" />
       {ours ? <KV k="Yield AI fee" v={ours} hint="sent in the same transaction" /> : null}
-      {gross ? <Text style={s.small}>Collected fees go to your wallet; a rebalance re-deposits only the principal.</Text> : null}
+      {gross ? (
+        <Text style={s.small}>Collected fees go to your wallet; a rebalance re-deposits only the principal.</Text>
+      ) : null}
     </View>
   )
 }
@@ -107,7 +109,10 @@ export default function Review() {
     if (!done || !checked || !intent || intent.action === 'open') return
     const sent = done.txs
       .map((t, i) => ({ t, wire: checked.txs[i]?.bytes }))
-      .filter((x): x is { t: (typeof done.txs)[number]; wire: Uint8Array } => x.t.status === 'confirmed' && !!x.t.txId && !!x.wire)
+      .filter(
+        (x): x is { t: (typeof done.txs)[number]; wire: Uint8Array } =>
+          x.t.status === 'confirmed' && !!x.t.txId && !!x.wire,
+      )
     if (!sent.length) return
     let stop = false
     const getTx = async (id: string) => {
@@ -118,7 +123,10 @@ export default function Review() {
       }
       return null
     }
-    collectedFees(sent.map((x) => ({ wire: x.wire, txId: x.t.txId! })), getTx)
+    collectedFees(
+      sent.map((x) => ({ wire: x.wire, txId: x.t.txId! })),
+      getTx,
+    )
       .then((c) => !stop && setCollected(c))
       .catch(() => undefined)
     return () => {
@@ -129,6 +137,15 @@ export default function Review() {
   useEffect(() => {
     journal.unresolved().then(setPending)
   }, [])
+
+  // Build and check the unsigned transactions as soon as the screen opens: one tap less, nothing is signed here.
+  const autoPrepared = useRef(false)
+  useEffect(() => {
+    if (autoPrepared.current || !pending || pending.length > 0 || !wallet.account?.address || !intent) return
+    autoPrepared.current = true
+    void prepare()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending, wallet.account?.address])
 
   if (!intent) return <Empty text="Nothing to review. Start from a pool or a position." />
   const owner = wallet.account?.address
@@ -209,36 +226,72 @@ export default function Review() {
   if (done) {
     return (
       <ScrollView style={s.screen} contentContainerStyle={s.scroll}>
-        <Card style={{ borderColor: done.status === 'confirmed' ? colors.accent : colors.warn }}>
-          <Text style={s.h1}>
+        <View style={{ alignItems: 'center', gap: 10, paddingVertical: 16 }}>
+          <View
+            style={{
+              width: 88,
+              height: 88,
+              borderRadius: 44,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor:
+                done.status === 'confirmed'
+                  ? colors.gainSoft
+                  : done.status === 'failed'
+                    ? colors.dangerSoft
+                    : colors.warnSoft,
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 44,
+                fontFamily: F[800],
+                color:
+                  done.status === 'confirmed' ? colors.gain : done.status === 'failed' ? colors.danger : colors.warn,
+              }}
+            >
+              {done.status === 'confirmed' ? '✓' : done.status === 'failed' ? '✕' : '…'}
+            </Text>
+          </View>
+          <Text style={[s.h1, { fontSize: 32 }]}>
             {done.status === 'confirmed' ? 'Done' : done.status === 'failed' ? 'Failed' : 'Waiting for confirmation'}
           </Text>
+        </View>
+        <Card>
           {done.note ? <Text style={s.text}>{done.note}</Text> : null}
           <CollectedLines collected={collected} checked={checked} tokens={intent.tokens} />
           {done.txs.map((t) => (
             <Button
               key={t.txId}
-              kind="secondary"
+              kind="ghost"
+              size="medium"
               title={`${t.label}: ${t.status ?? 'pending'} — view`}
               onPress={() => Linking.openURL(`https://explorer.solana.com/tx/${t.txId}`)}
             />
           ))}
-          <Button title="Your positions" onPress={() => router.replace('/positions')} />
         </Card>
+        <Button title="Back to home" onPress={() => router.dismissTo('/')} />
       </ScrollView>
     )
   }
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.scroll}>
-      <Card>
-        <Text style={s.h1}>{intent.title}</Text>
-        {intent.notes?.map((n) => (
-          <Text key={n} style={s.muted}>
-            • {n}
-          </Text>
-        ))}
-      </Card>
+      <View style={{ gap: 6 }}>
+        <Label>Review before signing</Label>
+        <Text style={[s.h1, { fontSize: 28 }]}>{intent.title}</Text>
+      </View>
+      {intent.notes?.length ? (
+        <View style={s.card}>
+          <Spoiler title="What to know">
+            {intent.notes.map((n) => (
+              <Text key={n} style={s.text}>
+                • {n}
+              </Text>
+            ))}
+          </Spoiler>
+        </View>
+      ) : null}
 
       {pending && pending.length > 0 ? (
         <Card style={{ borderColor: colors.warn }}>
@@ -279,14 +332,27 @@ export default function Review() {
                 ! {w}
               </Text>
             ))}
-            <Text style={s.small}>
-              {res.transactions.length} transaction{res.transactions.length > 1 ? 's' : ''} (
-              {res.details.map((d) => `${d.label}, ${d.bytes} bytes`).join('; ')}). You pay the network fee.
-              {key ? ' A one-time position key was created on this phone and signs the new position.' : ''}
-            </Text>
+            <Spoiler title={`${res.transactions.length} transaction${res.transactions.length > 1 ? 's' : ''}`}>
+              <Text style={s.small}>
+                {res.details.map((d) => `${d.label}, ${d.bytes} bytes`).join('; ')}. You pay the network fee.
+                {key ? ' A one-time position key was created on this phone and signs the new position.' : ''}
+              </Text>
+            </Spoiler>
           </Card>
-          <Card style={{ borderColor: checked.ok ? colors.accent : colors.danger }}>
-            <Text style={{ color: checked.ok ? colors.accent : colors.danger, fontWeight: '700' }}>
+          <Card
+            style={{
+              backgroundColor: checked.ok ? colors.gainSoft : colors.dangerSoft,
+              borderColor: checked.ok ? colors.gainSoft : colors.danger,
+            }}
+          >
+            <Text
+              style={{
+                color: checked.ok ? colors.gain : colors.danger,
+                fontFamily: F[700],
+                fontSize: 15,
+                lineHeight: 21,
+              }}
+            >
               {checked.ok
                 ? '✓ Checked on this phone: only your wallet pays and signs; only Orca, token and memo programs; fee only to Yield AI within the pinned share.'
                 : '✕ Blocked: this transaction does not match what you asked for.'}

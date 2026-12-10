@@ -49,12 +49,13 @@ function ActionCard({ a }: { a: ProposedAction }) {
 export default function Assistant() {
   const wallet = useSeekerWallet()
   const owner = wallet.account?.address
-  const params = useLocalSearchParams<{ position?: string }>()
+  const params = useLocalSearchParams<{ position?: string; prompt?: string }>()
   const [token, setToken] = useState<string | null>(null)
   const [status, setStatus] = useState<AiStatus | null>(null)
   const [msgs, setMsgs] = useState<UiMsg[]>([])
   const [text, setText] = useState(
-    params.position ? `Explain my position ${params.position}: is it close to leaving the range?` : '',
+    params.prompt ??
+      (params.position ? `Explain my position ${params.position}: is it close to leaving the range?` : ''),
   )
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState('')

@@ -6,6 +6,22 @@ export const DEFAULT_POOL = {
   note: "Default and demo pool (fee 0.04 %, tick spacing 4). Any Orca Whirlpool is supported.",
 } as const;
 
+/**
+ * Pools shown on the home screen before a wallet connects (chosen 2026-12-11 with the owner: BTC,
+ * SOL, a yield-bearing stablecoin and a tokenized stock; each one of the largest Orca pools of its
+ * kind on CoinGecko that day). The order here is the order on screen.
+ */
+export const FEATURED_POOLS = [
+  { address: "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM", kind: "Bitcoin", blurb: "Earn fees from BTC trading." },
+  { address: "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE", kind: "Solana", blurb: "The busiest SOL pool on Orca." },
+  {
+    address: "6fteKNvMdv7tYmBoJHhj1jx6rHcEwC6RdSEmVpyS613J",
+    kind: "Stablecoins",
+    blurb: "Two dollar tokens; syrupUSDC also earns Maple's own yield, not counted here.",
+  },
+  { address: "6R4r93V5fcMzc13CL2enEepDSYcr4Qx3ptZBDwudTXCo", kind: "Tokenized stock", blurb: "NVIDIA stock token (xStocks) against USDC." },
+] as const;
+
 export const POOL_GUARD_DEFAULTS = {
   minTvlUsd: 50_000,
   minVolume24hUsd: 10_000,

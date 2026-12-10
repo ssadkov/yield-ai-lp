@@ -5,7 +5,7 @@ import type { PositionView } from '@/lib/types'
 
 export function statusColor(p: PositionView) {
   if (p.status !== 'in-range') return colors.danger
-  return p.edge.nearEdge ? colors.warn : colors.accent
+  return p.edge.nearEdge ? colors.warn : colors.gain
 }
 
 export function statusText(p: PositionView) {

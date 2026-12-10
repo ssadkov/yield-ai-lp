@@ -1,6 +1,7 @@
 import { ActivityIndicator, Linking, Pressable, Text, View, type ViewStyle } from 'react-native'
-import { type PropsWithChildren } from 'react'
-import { colors, s } from '@/constants/theme'
+import { useState, type PropsWithChildren, type ReactNode } from 'react'
+import { Image } from 'expo-image'
+import { colors, F, s, shadow } from '@/constants/theme'
 import type { Attribution, GuardCheck, Source } from '@/lib/types'
 import { ApiRequestError } from '@/lib/api'
 
@@ -15,16 +16,29 @@ export function Button({
   disabled,
   busy,
   accessibilityHint,
+  size = 'large',
+  flex,
 }: {
   title: string
   onPress: () => void
-  kind?: 'primary' | 'secondary' | 'danger'
+  kind?: 'primary' | 'secondary' | 'danger' | 'ghost'
   disabled?: boolean
   busy?: boolean
   accessibilityHint?: string
+  size?: 'large' | 'medium'
+  /** Share a row with other buttons equally. */
+  flex?: boolean
 }) {
-  const bg = kind === 'primary' ? colors.accent : kind === 'danger' ? colors.danger : colors.cardAlt
-  const fg = kind === 'primary' ? colors.accentText : colors.text
+  const bg =
+    kind === 'primary'
+      ? colors.accent
+      : kind === 'danger'
+        ? colors.dangerSoft
+        : kind === 'ghost'
+          ? 'transparent'
+          : colors.accentSoft
+  const fg = kind === 'primary' ? colors.accentText : kind === 'danger' ? colors.danger : colors.accent
+  const large = size === 'large'
   return (
     <Pressable
       accessibilityRole="button"
@@ -33,23 +47,26 @@ export function Button({
       accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }}
       disabled={disabled || busy}
       onPress={onPress}
-      style={({ pressed }) => ({
-        backgroundColor: bg,
-        opacity: disabled ? 0.45 : pressed ? 0.8 : 1,
-        borderRadius: 10,
-        paddingVertical: 12,
-        paddingHorizontal: 16,
-        alignItems: 'center',
-        borderWidth: kind === 'secondary' ? 1 : 0,
-        borderColor: colors.border,
-        minHeight: 48,
-        justifyContent: 'center',
-      })}
+      style={({ pressed }) => [
+        {
+          backgroundColor: bg,
+          opacity: disabled ? 0.45 : 1,
+          transform: [{ scale: pressed ? 0.98 : 1 }],
+          borderRadius: large ? 18 : 14,
+          paddingVertical: large ? 16 : 11,
+          paddingHorizontal: 18,
+          alignItems: 'center',
+          justifyContent: 'center',
+          minHeight: large ? 58 : 46,
+          ...(flex ? { flex: 1 } : null),
+        },
+        kind === 'primary' && !disabled ? shadow.cta : null,
+      ]}
     >
       {busy ? (
         <ActivityIndicator color={fg} />
       ) : (
-        <Text style={{ color: fg, fontWeight: '700', fontSize: 15 }}>{title}</Text>
+        <Text style={{ color: fg, fontFamily: F[700], fontSize: large ? 18 : 16 }}>{title}</Text>
       )}
     </Pressable>
   )
@@ -63,17 +80,17 @@ export function Chip({ label, selected, onPress }: { label: string; selected?: b
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
       style={{
-        paddingVertical: 8,
-        paddingHorizontal: 12,
+        paddingVertical: 10,
+        paddingHorizontal: 16,
         borderRadius: 999,
-        minHeight: 40,
+        minHeight: 44,
         justifyContent: 'center',
-        backgroundColor: selected ? colors.accent : colors.cardAlt,
+        backgroundColor: selected ? colors.text : colors.bg,
         borderWidth: 1,
-        borderColor: selected ? colors.accent : colors.border,
+        borderColor: selected ? colors.text : colors.border,
       }}
     >
-      <Text style={{ color: selected ? colors.accentText : colors.text, fontWeight: '600' }}>{label}</Text>
+      <Text style={{ color: selected ? '#FFFFFF' : colors.text, fontFamily: F[600], fontSize: 15 }}>{label}</Text>
     </Pressable>
   )
 }
@@ -83,7 +100,7 @@ export function KV({ k, v, hint }: { k: string; v: string; hint?: string }) {
     <View style={s.row} accessible accessibilityLabel={`${k}: ${v}${hint ? `, ${hint}` : ''}`}>
       <Text style={s.muted}>{k}</Text>
       <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>
-        <Text style={[s.text, { fontWeight: '600', textAlign: 'right' }]}>{v}</Text>
+        <Text style={[s.text, { fontFamily: F[600], color: colors.text, textAlign: 'right' }]}>{v}</Text>
         {hint ? <Text style={s.small}>{hint}</Text> : null}
       </View>
     </View>
@@ -114,8 +131,8 @@ export function errorText(e: unknown): string {
 
 export function ErrorBox({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   return (
-    <Card style={{ borderColor: colors.danger }}>
-      <Text style={[s.text, { color: colors.danger, fontWeight: '700' }]} accessibilityRole="alert">
+    <Card style={{ borderColor: colors.dangerSoft, backgroundColor: colors.dangerSoft }}>
+      <Text style={[s.text, { color: colors.danger, fontFamily: F[600] }]} accessibilityRole="alert">
         {errorText(error)}
       </Text>
       {onRetry ? <Button title="Try again" kind="secondary" onPress={onRetry} /> : null}
@@ -167,7 +184,7 @@ export function Sources({ sources, asOf }: { sources: Source[]; asOf?: string })
   )
 }
 
-const levelColor = { pass: colors.accent, warn: colors.warn, block: colors.danger, unknown: colors.muted }
+const levelColor = { pass: colors.gain, warn: colors.warn, block: colors.danger, unknown: colors.muted }
 const levelIcon = { pass: '✓', warn: '!', block: '✕', unknown: '?' }
 
 export function Checks({ checks }: { checks: GuardCheck[] }) {
@@ -180,7 +197,7 @@ export function Checks({ checks }: { checks: GuardCheck[] }) {
           accessible
           accessibilityLabel={`${c.level}: ${c.text}`}
         >
-          <Text style={{ color: levelColor[c.level], fontWeight: '800', width: 14 }}>{levelIcon[c.level]}</Text>
+          <Text style={{ color: levelColor[c.level], fontFamily: F[800], width: 14 }}>{levelIcon[c.level]}</Text>
           <Text style={[s.text, { flex: 1, fontSize: 14 }]}>
             {c.text}{' '}
             <Text style={s.small}>
@@ -194,12 +211,161 @@ export function Checks({ checks }: { checks: GuardCheck[] }) {
 }
 
 export function Verdict({ verdict }: { verdict: 'ok' | 'warn' | 'blocked' }) {
-  const c = verdict === 'ok' ? colors.accent : verdict === 'warn' ? colors.warn : colors.danger
+  const c = verdict === 'ok' ? colors.gain : verdict === 'warn' ? colors.warn : colors.danger
   const t =
     verdict === 'ok'
       ? 'Pool guard: passed'
       : verdict === 'warn'
         ? 'Pool guard: passed with warnings'
         : 'Pool guard: blocked'
-  return <Text style={{ color: c, fontWeight: '700' }}>{t}</Text>
+  return <Text style={{ color: c, fontFamily: F[700], fontSize: 16 }}>{t}</Text>
+}
+
+/** Details hidden by default: the screen shows the big number and the action, the rest is one tap away. */
+export function Spoiler({
+  title = 'Details',
+  children,
+  initiallyOpen = false,
+}: PropsWithChildren<{ title?: string; initiallyOpen?: boolean }>) {
+  const [open, setOpen] = useState(initiallyOpen)
+  return (
+    <View style={{ gap: 10 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={title}
+        onPress={() => setOpen((v) => !v)}
+        hitSlop={8}
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}
+      >
+        <Text style={{ color: colors.text2, fontFamily: F[600], fontSize: 15 }}>{title}</Text>
+        <Text style={{ color: colors.muted, fontFamily: F[600], fontSize: 15 }}>{open ? 'Hide ▴' : 'Show ▾'}</Text>
+      </Pressable>
+      {open ? <View style={{ gap: 10 }}>{children}</View> : null}
+    </View>
+  )
+}
+
+/** Big money/percent figure: whole part large, the tail (cents, " %") smaller. */
+export function BigNumber({
+  value,
+  tail,
+  size = 56,
+  color = colors.text,
+  label,
+}: {
+  value: string
+  tail?: string
+  size?: number
+  color?: string
+  label?: string
+}) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={label ?? `${value}${tail ?? ''}`}
+      style={{ flexDirection: 'row', alignItems: 'baseline' }}
+    >
+      <Text
+        style={{ color, fontFamily: F[800], fontSize: size, letterSpacing: -size * 0.045, lineHeight: size * 1.12 }}
+      >
+        {value}
+      </Text>
+      {tail ? (
+        <Text style={{ color, fontFamily: F[800], fontSize: Math.round(size * 0.6), letterSpacing: -size * 0.03 }}>
+          {tail}
+        </Text>
+      ) : null}
+    </View>
+  )
+}
+
+/**
+ * CoinGecko returns logos on coin-images.coingecko.com, which does not answer from every network
+ * (no response from Kazakhstan, 2026-12-11); the same paths are served by assets.coingecko.com.
+ */
+export function logoUrl(uri?: string | null): string | null {
+  return uri ? uri.replace('https://coin-images.coingecko.com/', 'https://assets.coingecko.com/') : null
+}
+
+function Coin({ uri, symbol, size }: { uri?: string | null; symbol?: string; size: number }) {
+  const src = logoUrl(uri)
+  return src ? (
+    <Image
+      source={{ uri: src }}
+      style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: colors.bg }}
+      contentFit="cover"
+      accessibilityIgnoresInvertColors
+    />
+  ) : (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: colors.cardAlt,
+        borderWidth: 2,
+        borderColor: colors.bg,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Text style={{ fontFamily: F[700], fontSize: size * 0.32, color: colors.text2 }}>
+        {(symbol ?? '?').slice(0, 3)}
+      </Text>
+    </View>
+  )
+}
+
+/** Two overlapping token logos. */
+export function TokenPair({
+  a,
+  b,
+  size = 40,
+}: {
+  a: { uri?: string | null; symbol?: string }
+  b: { uri?: string | null; symbol?: string }
+  size?: number
+}) {
+  return (
+    <View style={{ flexDirection: 'row', width: size * 1.6, height: size }} accessible={false}>
+      <Coin uri={a.uri} symbol={a.symbol} size={size} />
+      <View style={{ marginLeft: -size * 0.4 }}>
+        <Coin uri={b.uri} symbol={b.symbol} size={size} />
+      </View>
+    </View>
+  )
+}
+
+/** Small rounded status label. */
+export function Pill({
+  text,
+  tone = 'neutral',
+}: {
+  text: string
+  tone?: 'gain' | 'warn' | 'danger' | 'neutral' | 'accent'
+}) {
+  const map = {
+    gain: [colors.gainSoft, colors.gain],
+    warn: [colors.warnSoft, colors.warn],
+    danger: [colors.dangerSoft, colors.danger],
+    accent: [colors.accentSoft, colors.accent],
+    neutral: [colors.cardAlt, colors.text2],
+  } as const
+  const [bg, fg] = map[tone]
+  return (
+    <View style={{ backgroundColor: bg, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+      <Text style={{ color: fg, fontFamily: F[700], fontSize: 14 }}>{text}</Text>
+    </View>
+  )
+}
+
+export function Label({ children }: { children: ReactNode }) {
+  return (
+    <Text
+      style={{ color: colors.muted, fontFamily: F[600], fontSize: 13, letterSpacing: 0.4, textTransform: 'uppercase' }}
+    >
+      {children}
+    </Text>
+  )
 }
