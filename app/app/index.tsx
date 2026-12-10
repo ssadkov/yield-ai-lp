@@ -306,7 +306,9 @@ export default function Home() {
           </View>
         ) : null}
 
-        {owner && positions.error && !positions.data ? <ErrorBox error={positions.error} onRetry={() => positions.refetch()} /> : null}
+        {owner && positions.error && !positions.data ? (
+          <ErrorBox error={positions.error} onRetry={() => positions.refetch()} />
+        ) : null}
         {list.map((p) => (
           <PositionCard key={p.positionMint} p={p} logos={logos} />
         ))}
@@ -314,7 +316,9 @@ export default function Home() {
         <View style={{ gap: 12 }}>
           <Label>{owner ? 'Earn more' : 'Pick what to earn on'}</Label>
           {featured.isLoading ? <Loading label="Asking CoinGecko for pools…" /> : null}
-          {featured.error && !featured.data ? <ErrorBox error={featured.error} onRetry={() => featured.refetch()} /> : null}
+          {featured.error && !featured.data ? (
+            <ErrorBox error={featured.error} onRetry={() => featured.refetch()} />
+          ) : null}
           {pools.map((p) => (
             <FeaturedCard key={p.address} p={p} />
           ))}
