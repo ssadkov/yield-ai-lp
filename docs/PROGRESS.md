@@ -288,3 +288,14 @@ verified in RN, a balance check before `/tx/open`, an app-side fuzz of the revie
 - Live check: claim / close for the new test position build and simulate clean; the fee is skipped
   there because 10 % of $0.0006 collected is under the $0.01 minimum. A real fee transfer has not
   been signed on the phone yet.
+
+## 2026-12-10 21:10 UTC — redesign, featured pools, first claim on the new UI
+
+- App redesigned in the Yield AI Mobile style (light theme, Inter, big numbers, one main button,
+  details under Show/Hide). Home without a wallet shows four featured pools from the new
+  `GET /api/v1/pools/featured` (deployed to production, checked live); with a wallet it shows
+  positions, unclaimed fees and deterministic advisor suggestions (`app/lib/advisor.ts`).
+- Claim signed on the phone through the dev build at 21:00:03 UTC (`3T54TRDb…`): ok, 0.0605 USDC +
+  0.00000125 cbBTC to the wallet. No Yield AI fee: local server has no FEE_RECIPIENT, and each
+  share was ≈ $0.006 < $0.01 minimum. A real fee transfer is still untested.
+- Next steps for whoever continues: `docs/HANDOFF.md`.
