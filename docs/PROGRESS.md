@@ -299,3 +299,17 @@ verified in RN, a balance check before `/tx/open`, an app-side fuzz of the revie
   0.00000125 cbBTC to the wallet. No Yield AI fee: local server has no FEE_RECIPIENT, and each
   share was ≈ $0.006 < $0.01 minimum. A real fee transfer is still untested.
 - Next steps for whoever continues: `docs/HANDOFF.md`.
+
+## 2026-12-11 09:00 UTC — production assistant, step 1
+
+- Vercel listed all four AI variables and the session secret in Production. The active deployment
+  was built after the variables were added. Unauthenticated production AI status returned 401
+  with the wallet sign-in prompt. No environment changes or redeploy were needed for these checks.
+- Restyled the assistant with editable starter questions, a fixed composer, wallet sign-in and
+  a visible Standard mode disclosure. Conversations reset on wallet or incoming prompt changes.
+  Failed requests preserve the draft. The new tests cover advisor-card and position prompts.
+- Verified app TypeScript, assistant ESLint, 90 existing app tests plus 2 new screen tests, and
+  77 server tests (2 optional fixture-recording tests skipped). Local Metro served the Android
+  bundle with the production API URL, updated assistant, and no localhost:3750 API URL.
+- Still pending: owner unlocks the connected Seeker and approves the Phantom sign-in message,
+  then verify a real chat reply against production and both Ask AI entry points on device.

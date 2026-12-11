@@ -22,7 +22,9 @@ The repo `ssadkov/yield-ai-lp` is private until submission; working branch `nigh
 **Server** (`server/`, Next.js) — deployed: **https://yield-ai-lp.vercel.app** (Vercel project
 `edbiz/yield-ai-lp`, deploy with `npx vercel deploy --prod --yes` from the repo root).
 Production env has the CoinGecko Analyst key, RPC, FEE_BPS=1000, FEE_RECIPIENT=`4HfK…2E4B`
-(health shows `fee.active: true`). Not set yet: `AI_*` (assistant off), `UPSTASH_REDIS_REST_*`.
+(health shows `fee.active: true`). On 2026-12-11 Vercel Production listed all four AI variables
+and `SESSION_SECRET`. The production alias points to a Ready deployment created after those
+variables were added. The live AI status route requires wallet sign-in. Upstash is still unset.
 New this session: `GET /api/v1/pools/featured` (cbBTC/USDC, SOL/USDC, syrupUSDC/USDC, NVDAx/USDC —
 list in `packages/core/src/config.ts` `FEATURED_POOLS`), deployed and checked live.
 
@@ -57,12 +59,12 @@ Debug and release are signed with different keys: switching needs an uninstall (
 
 ## Next steps, in order
 
-1. **AI assistant on production.** Owner adds `AI_API_KEY` in Vercel. Then set
-   `AI_PROVIDER=near`, `AI_BASE_URL=https://cloud-api.near.ai/v1`, `AI_MODEL=z-ai/glm-5.3-flash`,
-   redeploy, test the chat + "Ask AI" from advisor cards and the position screen.
-   Restyle `app/app/assistant.tsx` to the new theme (big input, starter chips). Done = a real
-   answer on the phone, honest privacy badge.
-2. **Finish the restyle:** `assistant`, `alerts`, `about`, `positions` (list), `pools` check.
+1. **AI assistant on production.** The assistant restyle is implemented. On a dev build
+   running against the production API, sign a login message with Phantom and send the prefilled
+   question from a position. Also check the home advisor card when a suggestion is available.
+   Confirm the configured NEAR model (`z-ai/glm-5.3-flash`) and a real answer on the Seeker.
+   The presence of the Vercel variables alone does not verify the provider or its key.
+2. **Finish the restyle:** `alerts`, `about`, `positions` (list), `pools` check.
    Use `components/ui.tsx` (`Spoiler`, `BigNumber`, `Pill`, `Label`, `TokenPair`) and the sticky
    bottom-button pattern from `app/app/pool/[address].tsx`.
 3. **Phone test pass with Phantom** (owner signs): review screen → claim result screen,
