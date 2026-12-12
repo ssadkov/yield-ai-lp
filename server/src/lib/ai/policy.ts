@@ -7,6 +7,8 @@
  * commit 63c984e5). "Standard" mode (plaintext through this server) is new for Yield AI LP.
  */
 
+import { z } from "zod";
+
 export const MAX_BODY_BYTES = 200_000;
 export const MAX_OUTPUT_TOKENS = 1200;
 export const MAX_MESSAGES = 60;
@@ -31,7 +33,7 @@ const deny = (status: number, error: string): PolicyResult => ({ ok: false, stat
 const HEX = /^[0-9a-f]+$/i;
 const HEX_64 = /^[0-9a-f]{64}$/i;
 function isCiphertext(v: unknown): boolean {
-  return typeof v === "string" && v.length >= 112 && v.length % 2 === 0 && HEX.test(v);
+  return typeof v === "string" && v.length >= 144 && v.length % 2 === 0 && HEX.test(v);
 }
 
 type Msg = { role?: unknown; content?: unknown; tool_calls?: unknown; tool_call_id?: unknown };
@@ -102,6 +104,23 @@ export function checkE2eeHeaders(headers: Headers): PolicyResult {
 }
 
 /** E2EE body: every message content is ciphertext; tools are encrypted function definitions. */
+const ciphertext = z.string().refine(isCiphertext);
+const callId = z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/);
+const privateCall = z.object({ id: callId, type: z.literal("function"), function: z.object({
+  name: ciphertext, arguments: ciphertext,
+}).strict() }).strict();
+const privateRequest = z.object({
+  model: z.string(), max_tokens: z.number(), tool_choice: z.literal("auto").optional(),
+  messages: z.array(z.union([
+    z.object({ role: z.enum(["system", "user", "assistant"]), content: ciphertext }).strict(),
+    z.object({ role: z.literal("assistant"), content: ciphertext.nullable(), tool_calls: z.array(privateCall).min(1).max(16) }).strict(),
+    z.object({ role: z.literal("tool"), content: ciphertext, tool_call_id: callId }).strict(),
+  ])).min(1).max(MAX_MESSAGES),
+  tools: z.array(z.object({ type: z.literal("function"), function: z.object({
+    name: ciphertext, description: ciphertext, parameters: ciphertext,
+  }).strict() }).strict()).max(ALLOWED_TOOLS.length).optional(),
+}).strict();
+
 export function checkE2eeBody(raw: string, models: ReadonlySet<string>): PolicyResult {
   if (raw.length > MAX_BODY_BYTES * 5) return deny(413, "Request too large");
   let body: Body;
@@ -110,25 +129,6 @@ export function checkE2eeBody(raw: string, models: ReadonlySet<string>): PolicyR
   } catch {
     return deny(400, "Body must be JSON");
   }
-  const c = checkCommon(body, models);
-  if (!c.ok) return c;
-  for (const m of body.messages as Msg[]) {
-    const hasCalls = Array.isArray(m?.tool_calls) && (m.tool_calls as unknown[]).length > 0;
-    if (m?.content === null || m?.content === undefined) {
-      if (!(m?.role === "assistant" && hasCalls)) return deny(400, "Message content required");
-    } else if (!isCiphertext(m.content)) {
-      return deny(400, "Message content must be E2EE ciphertext");
-    }
-  }
-  if (body.tools !== undefined) {
-    if (!Array.isArray(body.tools)) return deny(400, "tools must be an array");
-    for (const t of body.tools as Array<{ type?: unknown; function?: Record<string, unknown> }>) {
-      if (t?.type !== "function") return deny(400, "Only function tools are allowed");
-      const fn = t.function;
-      if (!fn || !isCiphertext(fn.name) || !isCiphertext(fn.description) || !isCiphertext(fn.parameters)) {
-        return deny(400, "Tool fields must be E2EE ciphertext");
-      }
-    }
-  }
-  return ok;
+  if (!privateRequest.safeParse(body).success) return deny(400, "Invalid encrypted chat request");
+  return checkCommon(body, models);
 }

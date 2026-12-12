@@ -7,10 +7,58 @@ import { createClientKeys, decryptFromModel, encryptToModel, toHex } from '../ai
 import { runTurn, newHistory, type ChatFn } from '../ai/agent'
 import { runTool, summariseTx, TOOL_DEFS } from '../ai/tools'
 import { signIn } from '../ai/client'
+import { privateChat } from '../ai/private-chat'
 import { signInMessage } from '@core/ai/siws'
 import type { Api } from '../api'
 
 describe('e2ee port', () => {
+  it('encrypts all chat and tool fields and decrypts only private answers', async () => {
+    const model = createClientKeys()
+    const request = {
+      model: 'test/model',
+      max_tokens: 900,
+      tool_choice: 'auto' as const,
+      tools: TOOL_DEFS,
+      messages: [
+        ...newHistory(),
+        { role: 'user' as const, content: 'secret question' },
+        {
+          role: 'assistant' as const,
+          content: null,
+          tool_calls: [
+            {
+              id: 'call_1',
+              type: 'function' as const,
+              function: { name: 'get_pool', arguments: '{"pool":"secret pool"}' },
+            },
+          ],
+        },
+        { role: 'tool' as const, tool_call_id: 'call_1', content: 'secret result' },
+      ],
+    }
+    const mockFetch: typeof fetch = async (_, init) => {
+      const headers = new Headers(init?.headers)
+      expect(headers.get('x-encryption-version')).toBe('2')
+      expect(headers.get('x-model-pub-key')).toBe(toHex(model.edPublic))
+      expect(String(init?.body)).not.toMatch(/secret|get_pool|CoinGecko/)
+      const wire = JSON.parse(String(init?.body))
+      const open = (s: string) => decryptFromModel(s, model.xSecret)
+      expect(open(wire.messages[1].content)).toBe('secret question')
+      expect(open(wire.messages[2].tool_calls[0].function.arguments)).toContain('secret pool')
+      expect(open(wire.messages[3].content)).toBe('secret result')
+      expect(open(wire.tools[0].function.name)).toBe('get_pool')
+      const content = encryptToModel('Private reply', headers.get('x-client-pub-key')!)
+      return new Response(
+        JSON.stringify({ privacy: { mode: 'private', e2ee: true }, message: { role: 'assistant', content } }),
+      )
+    }
+    const reply = await privateChat('session', request, toHex(model.edPublic), mockFetch)
+    expect(reply.message.content).toBe('Private reply')
+    const plain = { privacy: { mode: 'private', e2ee: true }, message: { role: 'assistant', content: 'plain text' } }
+    await expect(
+      privateChat('session', request, toHex(model.edPublic), async () => new Response(JSON.stringify(plain))),
+    ).rejects.toThrow()
+  })
   it('round-trips to a model key (model decrypts with its X25519 secret)', () => {
     const model = createClientKeys()
     const ct = encryptToModel('how wide should my range be?', toHex(model.edPublic))

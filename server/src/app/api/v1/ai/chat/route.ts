@@ -2,7 +2,7 @@ import { getDeps } from "@/lib/deps";
 import { rateLimit } from "@/lib/rate-limit";
 import { fail, handle, HttpError, json } from "@/lib/http";
 import { allowanceFor, consume } from "@/lib/ai/credits";
-import { checkStandardBody } from "@/lib/ai/policy";
+import { checkE2eeBody, checkE2eeHeaders, checkStandardBody } from "@/lib/ai/policy";
 import { allowedModels, PRIVACY_STANDARD, requireWallet } from "@/lib/ai/route-helpers";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +22,19 @@ export async function POST(req: Request) {
     const models = allowedModels(deps);
     if (!baseUrl || !apiKey || models.size === 0) throw new HttpError(503, "The AI provider is not configured on this server");
     const raw = await req.text();
-    const policy = checkStandardBody(raw, models);
+    const encryptionHeaders: Record<string, string> = {};
+    const privateMode = req.headers.has("x-encryption-version");
+    if (privateMode) {
+      if (deps.env.ai.provider !== "near") return fail(400, "Private mode requires NEAR AI");
+      const headers = checkE2eeHeaders(req.headers);
+      if (!headers.ok) return fail(headers.status, headers.error);
+      for (const name of ["x-encryption-version", "x-signing-algo", "x-client-pub-key", "x-model-pub-key"]) {
+        encryptionHeaders[name] = req.headers.get(name)!;
+      }
+      encryptionHeaders["x-encrypt-all-fields"] = "true";
+      encryptionHeaders["x-no-aliasing"] = "true";
+    }
+    const policy = privateMode ? checkE2eeBody(raw, models) : checkStandardBody(raw, models);
     if (!policy.ok) return fail(policy.status, policy.error);
     const allowance = await allowanceFor(deps, wallet);
     if (!allowance.allowed) {
@@ -32,7 +44,7 @@ export async function POST(req: Request) {
     try {
       upstream = await deps.fetch(`${baseUrl.replace(/\/$/, "")}/chat/completions`, {
         method: "POST",
-        headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json", accept: "application/json" },
+        headers: { ...encryptionHeaders, authorization: `Bearer ${apiKey}`, "content-type": "application/json", accept: "application/json" },
         body: raw,
         signal: AbortSignal.timeout(55_000),
       });
@@ -50,7 +62,7 @@ export async function POST(req: Request) {
       finishReason: out.choices?.[0]?.finish_reason ?? null,
       usage: out.usage ?? null,
       model: out.model ?? null,
-      privacy: PRIVACY_STANDARD,
+      privacy: privateMode ? { mode: "private", e2ee: true, text: "Encrypted on device for the NEAR model." } : PRIVACY_STANDARD,
       allowance: { ...allowance, usedToday: allowance.source === "free" ? allowance.usedToday + 1 : allowance.usedToday },
     });
   });

@@ -41,7 +41,10 @@ Built for the Long Tail hackathon (CoinGecko API × Superteam), Seeker Mobile Ap
 6. **Act.** Tap the push → the position opens with the rebalance sheet: close → swap → open around
    the current price. Or claim fees, or close.
 7. **Ask.** An AI assistant answers from CoinGecko and chain data with sources and proposes
-   actions as cards that open the same Review & sign flow. It never signs.
+   actions as cards that open the same Review & sign flow. It never signs. Select **Start a
+   private chat** to verify the NEAR model on your phone and encrypt the conversation. Standard
+   sends readable text through Yield AI. Both modes use the wallet and market APIs.
+   [Privacy and verification details](docs/AI_REUSE.md)
 
 ## How CoinGecko API is used
 

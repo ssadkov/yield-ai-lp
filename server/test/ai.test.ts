@@ -95,6 +95,35 @@ describe("AI proxy", () => {
     expect(JSON.stringify(b)).not.toContain("ai-key-for-tests");
   });
 
+  it("forwards only validated NEAR encryption headers and rejects clear tool calls", async () => {
+    const { tok } = await token();
+    const headers = {
+      "x-ylp-session": tok, "x-encryption-version": "2", "x-signing-algo": "ed25519",
+      "x-model-pub-key": "a".repeat(64), "x-client-pub-key": "b".repeat(64),
+    };
+    const encrypted = "ae".repeat(86);
+    const request = { model: "test/model", max_tokens: 900, messages: [{ role: "user", content: encrypted }] };
+    const call = { id: "call_1", type: "function", function: { name: encrypted, arguments: "plain" } };
+    const messages = [{ role: "assistant", content: null, tool_calls: [call] }];
+    expect((await chat(post({ ...request, messages }, headers))).status).toBe(400);
+    expect((await chat(post({ ...request, metadata: "plain" }, headers))).status).toBe(400);
+    expect((await chat(post(request, { ...headers, "x-client-pub-key": "" }))).status).toBe(400);
+    expect(providerCalls).toHaveLength(0);
+    h.extra.unshift((url, init) => {
+      if (!url.startsWith("https://ai.test")) return undefined;
+      const sent = new Headers(init?.headers);
+      expect(sent.get("x-encrypt-all-fields")).toBe("true");
+      expect(sent.get("x-model-pub-key")).toBe(headers["x-model-pub-key"]);
+      expect(sent.get("x-client-pub-key")).toBe(headers["x-client-pub-key"]);
+      expect(sent.has("x-ylp-session")).toBe(false);
+      expect(JSON.parse(String(init?.body))).toEqual(request);
+      return { body: { choices: [{ message: { role: "assistant", content: encrypted } }] } };
+    });
+    const result = await body(await chat(post(request, headers)));
+    expect(result.message.content).toBe(encrypted);
+    expect(result.privacy.e2ee).toBe(true);
+  });
+
   it("enforces the free daily allowance (2 in this test) → 402", async () => {
     const { tok } = await token();
     expect((await chat(post(chatBody(), { "x-ylp-session": tok }))).status).toBe(200);
@@ -155,7 +184,7 @@ describe("policy units", () => {
     expect(checkStandardBody(JSON.stringify({ model: "m", max_tokens: 10, messages: [{ role: "user", content: "x".repeat(20_000) }] }), models).ok).toBe(false);
   });
   it("E2EE: ciphertext only", () => {
-    const ct = "ab".repeat(60);
+    const ct = "ab".repeat(72);
     const hdr = new Headers({ "x-encryption-version": "2", "x-signing-algo": "ed25519", "x-client-pub-key": "a".repeat(64), "x-model-pub-key": "b".repeat(64) });
     expect(checkE2eeHeaders(hdr).ok).toBe(true);
     expect(checkE2eeHeaders(new Headers()).ok).toBe(false);

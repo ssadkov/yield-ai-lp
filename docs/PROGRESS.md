@@ -313,3 +313,19 @@ verified in RN, a balance check before `/tx/open`, an app-side fuzz of the revie
   bundle with the production API URL, updated assistant, and no localhost:3750 API URL.
 - Still pending: owner unlocks the connected Seeker and approves the Phantom sign-in message,
   then verify a real chat reply against production and both Ask AI entry points on device.
+
+## 2026-12-12 19:32 UTC — NEAR Private chat on Seeker
+
+- With owner approval, deployed the encrypted chat proxy to production. Standard also answered
+  a real position question in the preceding test. Private starts a separate conversation and
+  blocks sending until the phone verifies NEAR evidence. No response-signature claim.
+- Seeker dev build against production, 2026-12-13 in Kazakhstan: Private persisted across
+  launches. After wallet sign-in the attestation badge appeared. Range risk called
+  `get_my_positions` and returned a decrypted cbBTC/USDC answer. Allowance went from 20 to 18.
+- 94 app tests, 78 server tests (2 skipped), app and workspace typechecks, changed app TS/TSX
+  lint passed. Android Expo export contains the local verifier (SHA-256 matched). Release APK
+  and a live home suggestion remain to be tested. The SDK declares Node >=24.22.1, while
+  local Node 24.18.0 built the browser verifier with a package engine warning.
+- Correction to the 2026-12-05 entry: Wallet is 1.23.0 and Seed Vault is 1.1.2. Android exit
+  history confirms repeated Seed Vault crashes on 2026-12-06. The Argon2 detail comes from
+  the prior log. No fresh Seed Vault signature attempted. Keep the working wallet for the demo.

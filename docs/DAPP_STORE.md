@@ -41,9 +41,10 @@ it on a machine with the Android toolchain.
 > Yield AI LP does not collect analytics or telemetry. To send alerts, the server stores your
 > wallet address and the Expo push token of your phone; turning alerts off deletes that
 > subscription. Market data requests go to our server, which calls CoinGecko; your wallet address
-> is sent to our server to list your positions and to build transactions. The AI assistant in
-> this version is **not end-to-end encrypted**: your messages pass through our server (not stored
-> or logged) to the AI provider. Transactions are signed only in your wallet. Signed transactions
+> is sent to our server to list your positions and to build transactions. In Standard chat, Yield AI
+> and the provider can read your messages. Private chat encrypts messages on your phone for the
+> verified NEAR model. Yield AI still sees wallet sign-in, position queries and usage metadata.
+> Transactions are signed only in your wallet. Signed transactions
 > are kept on your phone in a local journal so a send is never repeated.
 
 ## Policy checks

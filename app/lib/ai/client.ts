@@ -30,6 +30,7 @@ async function req<T>(f: FetchFn, path: string, init: RequestInit & { token?: st
     ...init,
     headers: {
       accept: 'application/json',
+      ...init.headers,
       ...(init.body ? { 'content-type': 'application/json' } : {}),
       ...(init.token ? { 'x-ylp-session': init.token } : {}),
     },
@@ -68,10 +69,16 @@ export function aiStatus(token: string, f: FetchFn = fetch) {
   return req<AiStatus>(f, '/api/v1/ai/status', { token })
 }
 
-export function aiChat(token: string, body: Record<string, unknown>, f: FetchFn = fetch) {
+export function aiChat(
+  token: string,
+  body: Record<string, unknown>,
+  f: FetchFn = fetch,
+  headers?: Record<string, string>,
+) {
   return req<ChatReply & { allowance: AiStatus['allowance']; privacy: AiStatus['privacy'] }>(f, '/api/v1/ai/chat', {
     method: 'POST',
     body: JSON.stringify(body),
     token,
+    headers,
   })
 }

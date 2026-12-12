@@ -1,8 +1,8 @@
 /**
  * One assistant turn with tool use. Adapted from github.com/ssadkov/yield-ai-agent
  * `src/lib/advisor/runTurn.ts` (MIT, © 2026 Yield AI, commit 63c984e5): same loop (model → tool
- * calls run on the client → results back → up to N steps), without streaming and without E2EE
- * (standard mode, labelled in the UI), with LP tools and action cards instead of Safe deposits.
+ * calls run on the client → results back → up to N steps). The caller selects the
+ * standard or encrypted transport for the entire conversation.
  */
 import { SYSTEM_PROMPT, TOOL_DEFS, runTool, type ProposedAction, type ToolContext } from './tools'
 
@@ -21,7 +21,14 @@ export interface ChatReply {
   message: { role: 'assistant'; content: string | null; tool_calls?: ToolCall[] } | null
 }
 
-export type ChatFn = (body: Record<string, unknown>) => Promise<ChatReply>
+export type CompletionBody = {
+  model: string
+  max_tokens: number
+  messages: ChatMessage[]
+  tools: typeof TOOL_DEFS
+  tool_choice: 'auto'
+}
+export type ChatFn = (body: CompletionBody) => Promise<ChatReply>
 
 export const MAX_STEPS = 4
 

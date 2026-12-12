@@ -13,9 +13,10 @@ The repo `ssadkov/yield-ai-lp` is private until submission; working branch `nigh
   (the owner enters it in Vercel themselves), Vercel env values.
 - No invented data. Every number in the UI comes from CoinGecko / chain and says so.
 - Don't edit `reference/` (pre-1-Dec ported code, kept for provenance).
-- Never suggest clearing Seed Vault data. Seed Vault signing crashes on the owner's Seeker
-  (Argon2 bug in SV 1.23.0) — test with **Phantom via "Other wallet"**.
-- AI wording must not claim end-to-end encryption (chat is "Standard mode", proxied by our server).
+- Preserve Seed Vault data. Android recorded Seed Vault crashes on 2026-12-06. On the test
+  Seeker, Wallet is 1.23.0 and Seed Vault is 1.1.2. Jupiter via Other wallet works for sign-in.
+- Standard chat is readable by the proxy. Private chat requires verified model attestation.
+  The badge only covers model attestation. See `docs/AI_REUSE.md` for the scope.
 
 ## State now
 
@@ -39,7 +40,7 @@ Inter, big numbers, one main button, details under `Spoiler`). Commits `4fada98`
   still never happened.
 - Not seen on the phone yet: review screen redesign (it now auto-builds + checks the unsigned
   txs on open), result screen, rebalance sheet, close, advisor cards (none trigger for the
-  current in-range position), assistant, alerts, about.
+  current in-range position), alerts, about.
 - Tests: app 90/90 (`cd app && npx vitest run`), server 77/77 (`npm run test --workspace server`),
   `npx tsc --noEmit` clean. Lint: one old error in `components/notification-router.tsx`
   (`AndroidImportance` import/namespace) — untouched, decide if it's a real bug.
@@ -59,11 +60,10 @@ Debug and release are signed with different keys: switching needs an uninstall (
 
 ## Next steps, in order
 
-1. **AI assistant on production.** The assistant restyle is implemented. On a dev build
-   running against the production API, sign a login message with Phantom and send the prefilled
-   question from a position. Also check the home advisor card when a suggestion is available.
-   Confirm the configured NEAR model (`z-ai/glm-5.3-flash`) and a real answer on the Seeker.
-   The presence of the Vercel variables alone does not verify the provider or its key.
+1. **AI assistant on production.** Verified on Seeker with a dev build against production.
+   Standard answered a position question. On 2026-12-13 Private verified the NEAR model,
+   ran `get_my_positions` and decrypted a Range risk answer. Repeat on the release APK.
+   Check the home advisor card on device when a suggestion is available.
 2. **Finish the restyle:** `alerts`, `about`, `positions` (list), `pools` check.
    Use `components/ui.tsx` (`Spoiler`, `BigNumber`, `Pill`, `Label`, `TokenPair`) and the sticky
    bottom-button pattern from `app/app/pool/[address].tsx`.

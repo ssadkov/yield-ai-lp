@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentRef } from 'react'
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react'
 import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -9,6 +9,8 @@ import { colors, s } from '@/constants/theme'
 import { AppConfig } from '@/constants/app-config'
 import { api } from '@/lib/api'
 import { aiChat, aiStatus, signIn, type AiStatus } from '@/lib/ai/client'
+import { NearVerifier } from '@/components/near-verifier'
+import { privateChat } from '@/lib/ai/private-chat'
 import { newHistory, runTurn, type ChatMessage } from '@/lib/ai/agent'
 import type { ProposedAction } from '@/lib/ai/tools'
 import { getTransaction } from '@/lib/rpc'
@@ -51,10 +53,47 @@ export default function Assistant() {
   const params = useLocalSearchParams<{ position?: string; prompt?: string }>()
   const prompt =
     params.prompt ?? (params.position ? `Is my position ${params.position} close to leaving its range?` : '')
-  return <Conversation key={JSON.stringify([owner, prompt])} owner={owner} prompt={prompt} />
+  const [mode, setMode] = useState<'private' | 'standard' | null>(null)
+  useEffect(() => {
+    let active = true
+    AsyncStorage.getItem('ylp:ai:mode')
+      .then((v) => {
+        if (active) setMode(v === 'private' ? 'private' : 'standard')
+      })
+      .catch(() => {
+        if (active) setMode('private')
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+  if (!mode) return <Loading />
+  return (
+    <Conversation
+      key={JSON.stringify([owner, prompt, mode])}
+      owner={owner}
+      prompt={prompt}
+      mode={mode}
+      onSwitch={(next) => {
+        setMode(next)
+        void AsyncStorage.setItem('ylp:ai:mode', next).catch(() => {})
+      }}
+    />
+  )
 }
 
-function Conversation({ owner, prompt }: { owner?: string; prompt: string }) {
+type Mode = 'private' | 'standard'
+function Conversation({
+  owner,
+  prompt,
+  mode,
+  onSwitch,
+}: {
+  owner?: string
+  prompt: string
+  mode: Mode
+  onSwitch: (mode: Mode) => void
+}) {
   const wallet = useSeekerWallet()
   const tokenKey = `ylp:ai:session:v2:${AppConfig.apiBase}:${owner}`
   const [token, setToken] = useState<string | null>(null)
@@ -67,6 +106,14 @@ function Conversation({ owner, prompt }: { owner?: string; prompt: string }) {
   const history = useRef<ChatMessage[]>(newHistory())
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
   const [statusAttempt, setStatusAttempt] = useState(0)
+  const [verified, setVerified] = useState<{ key: string; until: number } | null>(null)
+  const [verificationError, setVerificationError] = useState<Error | null>(null)
+  const acceptKey = useCallback((key: string) => setVerified({ key, until: Date.now() + 10 * 60_000 }), [])
+  useEffect(() => {
+    if (!verified) return
+    const timer = setTimeout(() => setVerified(null), Math.max(0, verified.until - Date.now()))
+    return () => clearTimeout(timer)
+  }, [verified])
 
   useEffect(() => {
     if (!owner) return
@@ -128,6 +175,10 @@ function Conversation({ owner, prompt }: { owner?: string; prompt: string }) {
 
   async function send(q: string) {
     if (!owner || !token || !status?.provider.configured || !status.allowance.allowed || busy || !q.trim()) return
+    if (mode === 'private' && (!verified || Date.now() >= verified.until)) {
+      setVerified(null)
+      return
+    }
     setBusy(true)
     setError(null)
     setMsgs((m) => [...m, { role: 'user', text: q }])
@@ -139,7 +190,9 @@ function Conversation({ owner, prompt }: { owner?: string; prompt: string }) {
         userText: q,
         model: status.provider.model ?? '',
         chat: async (body) => {
-          const out = await aiChat(token, body)
+          if (mode === 'private' && (!verified || Date.now() >= verified.until))
+            throw new Error('Model verification expired. Please retry.')
+          const out = mode === 'private' ? await privateChat(token, body, verified!.key) : await aiChat(token, body)
           setStatus((st) => (st ? { ...st, allowance: { ...st.allowance, ...out.allowance } } : st))
           return out
         },
@@ -176,9 +229,41 @@ function Conversation({ owner, prompt }: { owner?: string; prompt: string }) {
       >
         <View style={{ alignItems: 'flex-start', gap: 8 }}>
           {msgs.length === 0 ? <Text style={s.h1}>Ask about your liquidity</Text> : null}
-          <Pill text="Standard mode · No end-to-end encryption" tone="neutral" />
-          <Text style={s.small}>Yield AI forwards your messages to the AI provider. Both can read them.</Text>
+          <Pill
+            text={
+              mode === 'standard'
+                ? 'Standard mode · No end-to-end encryption'
+                : verified
+                  ? 'Private · Model attestation verified'
+                  : 'Private mode'
+            }
+            tone={verified ? 'gain' : 'neutral'}
+          />
+          <Text style={s.small}>
+            {mode === 'standard'
+              ? 'Yield AI forwards your messages to the AI provider. Both can read them.'
+              : 'Chat content is encrypted on your phone for the verified NEAR model. Wallet sign-in and position lookups remain visible to Yield AI.'}
+          </Text>
+          {!busy && (status?.provider.kind === 'near' || mode === 'private') ? (
+            <Chip
+              label={mode === 'private' ? 'Start a standard chat' : 'Start a private chat'}
+              onPress={() => onSwitch(mode === 'private' ? 'standard' : 'private')}
+            />
+          ) : null}
         </View>
+        {mode === 'private' &&
+          status?.provider.configured &&
+          !verified &&
+          (status.provider.kind !== 'near' || !status.provider.model ? (
+            <Text style={s.muted}>Private mode requires a NEAR model.</Text>
+          ) : verificationError ? (
+            <ErrorBox error={verificationError} onRetry={() => setVerificationError(null)} />
+          ) : (
+            <>
+              <Loading label="Verifying the NEAR model on this phone…" />
+              <NearVerifier model={status.provider.model} onKey={acceptKey} onError={setVerificationError} />
+            </>
+          ))}
 
         {!owner ? (
           <Card>
@@ -268,7 +353,12 @@ function Conversation({ owner, prompt }: { owner?: string; prompt: string }) {
             <Button
               title="Send"
               busy={busy}
-              disabled={!text.trim() || !status?.provider.configured || a?.allowed === false}
+              disabled={
+                !text.trim() ||
+                !status?.provider.configured ||
+                a?.allowed === false ||
+                (mode === 'private' && !verified)
+              }
               onPress={() => send(text)}
             />
           ) : null}

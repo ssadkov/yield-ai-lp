@@ -2,13 +2,10 @@
  * NEAR AI Cloud E2EE v2 helpers.
  * Copied from github.com/ssadkov/yield-ai-agent `src/lib/advisor/e2ee.ts` (MIT, © 2026 Yield AI,
  * commit 63c984e5). Change: HKDF from @noble/hashes instead of WebCrypto, so it runs in React
- * Native without crypto.subtle; random bytes come from react-native-get-random-values.
+ * Native without crypto.subtle; react-native-quick-crypto supplies secure random bytes.
  * Wire: [eph_pub 32][nonce 24][ct+tag], hex.
  *
- * NOT USED BY THE UI YET: encrypting to a model key is only private after the enclave's
- * attestation is verified on the device, which needs the NEAR attestation verifier
- * (@nearai/inference-sdk) ported to React Native. Until then the assistant runs in "standard"
- * mode and says so. See docs/AI_REUSE.md.
+ * Private chat receives its model key from the on-device NEAR attestation verifier.
  */
 import { ed25519, x25519 } from '@noble/curves/ed25519'
 import { xchacha20poly1305 } from '@noble/ciphers/chacha'
@@ -29,7 +26,7 @@ export function toHex(bytes: Uint8Array): string {
 
 export function fromHex(hex: string): Uint8Array {
   const clean = hex.trim()
-  if (clean.length % 2 !== 0) throw new Error('Invalid hex length')
+  if (clean.length % 2 !== 0 || !/^[0-9a-f]+$/i.test(clean)) throw new Error('Invalid hex encoding')
   const out = new Uint8Array(clean.length / 2)
   for (let i = 0; i < out.length; i += 1) out[i] = Number.parseInt(clean.slice(i * 2, i * 2 + 2), 16)
   return out
@@ -61,7 +58,7 @@ export function encryptToModel(plain: string, modelEdPubHex: string): string {
 
 export function decryptFromModel(hex: string, clientXSecret: Uint8Array): string {
   const data = fromHex(hex)
-  if (data.length < 56) throw new Error('Ciphertext too short')
+  if (data.length < 72) throw new Error('Ciphertext too short')
   const key = deriveKey(x25519.getSharedSecret(clientXSecret, data.slice(0, 32)))
   const plain = xchacha20poly1305(key, data.slice(32, 56)).decrypt(data.slice(56))
   return new TextDecoder().decode(plain)

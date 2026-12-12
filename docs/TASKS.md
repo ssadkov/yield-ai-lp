@@ -104,9 +104,8 @@ assume BTC or a particular pool (cbBTC/USDC is only the default/demo).
       provider in tests.
 - [x] Core/app: tool definitions and handlers (SPEC §9 list) calling this server's API; tool
       results carry `sources[]`.
-- [~] App: chat screen with starter questions, action cards that open Review & sign, privacy
-      badge that is honest about the mode; E2EE port of `e2ee.ts` (mark `[~]` if it cannot be
-      verified without a key).
+- [x] App: starter questions, action cards leading to review, privacy badge and Private chat.
+      Verified encrypted tool use and answer on Seeker on 2026-12-13.
 - [~] Credits: sign-in by `signMessage`, free daily allowance, credits from fees paid (memo
       `yield-ai-lp:fee:v1`), shown under the chat.
 
