@@ -28,10 +28,9 @@ Production env has the CoinGecko Analyst key, RPC, FEE_BPS=1000, FEE_RECIPIENT=`
 and `SESSION_SECRET`. The production alias points to a Ready deployment created after those
 variables were added. The live AI status route requires wallet sign-in. Upstash is still unset.
 The active `FEATURED_POOLS` list in `packages/core/src/config.ts` is now cbBTC/USDC, SOL/USDC,
-`GLDx/USDC` (`5tGLudhm9pHtqbtfymvdarbD59AyMyYimXXwbFfzETV9`), and NVDAx/USDC. **Note:** Vercel
-Production has not been redeployed since replacing `syrupUSDC/USDC`, so `GET /api/v1/pools/featured`
-still returns `syrupUSDC` until redeploy; the app fills `GLDx/USDC` client-side (`currentSelection`
-in `app/lib/opportunities.ts`).
+`GLDx/USDC` (`5tGLudhm9pHtqbtfymvdarbD59AyMyYimXXwbFfzETV9`), and NVDAx/USDC. Redeployed `server/`
+to Vercel Production on 2026-12-14 (`dpl_RU4pdrCgYxoMvfUCWrLPpsLtG8Jg`); `GET /api/v1/pools/featured`
+now serves all four pools including `GLDx/USDC` directly (verified live).
 
 **App** (`app/`, Expo SDK 58) — updated 2026-12-14 with the yield-first UI overhaul across all
 screens (Home, Pool overview, Plan deposit, AI advisor + Android keyboard fix, Position detail with
@@ -70,8 +69,8 @@ Debug and release are signed with different keys: switching needs an uninstall (
    ran `get_my_positions` and decrypted a Range risk answer. Repeat on the release APK.
    Check the home advisor card on device when a suggestion is available.
 2. **Restyle & UX overhaul:** done (`alerts`, `about`, `positions`, `pools`, `index`, `pool`,
-   `plan`, `position`, `review`, `assistant` + `GLDx/USDC`). Next: redeploy `server/` to Vercel
-   Production (with owner approval) so `/api/v1/pools/featured` serves `GLDx/USDC` directly.
+   `plan`, `position`, `review`, `assistant` + `GLDx/USDC`), and `server/` redeployed to Vercel
+   Production so `/api/v1/pools/featured` serves `GLDx/USDC` directly.
 3. **Phone test pass on the new UI with Seeker Wallet (`GnPD…GY3K`) / Phantom** (owner signs):
    open from plan screen (small amount) → verify `Opening deposit` on live Position detail →
    review → claim result screen, rebalance sheet, close. To see a real Yield AI fee, the test must

@@ -357,3 +357,7 @@ verified in RN, a balance check before `/tx/open`, an app-side fuzz of the revie
 - Verified: `app` 19 test files / 103 tests passed, `packages/core` 5 files / 49 tests passed,
   `server` 11 files / 78 tests passed (2 optional RPC/fixture tests skipped), `tsc --noEmit` and
   changed-file ESLint/Prettier clean.
+- Deployed `server/` to Vercel Production (`https://yield-ai-lp.vercel.app`, deployment
+  `dpl_RU4pdrCgYxoMvfUCWrLPpsLtG8Jg`): verified `/api/v1/health` (`fee.active: true`, 1000 bps)
+  and `/api/v1/pools/featured` serving `cbBTC/USDC`, `SOL/USDC`, `GLDx/USDC`, `NVDAx/USDC`
+  directly without `syrupUSDC`, and pushed `night/2026-12-05`.
