@@ -13,6 +13,7 @@ import { executeSigned, resolveEntry } from '@/lib/execute'
 import { journal } from '@/lib/use-journal'
 import { getTransaction, readAccounts, sendRawTransaction, signatureStatuses, waitForConfirmation } from '@/lib/rpc'
 import { collectedFees } from '@/lib/collected'
+import { feeText } from '@/lib/opportunities'
 import { amount, usd } from '@/lib/format'
 import type { JournalEntry } from '@/lib/journal'
 import type { TxResponse } from '@/lib/types'
@@ -187,6 +188,7 @@ export default function Review() {
           action: intent.action,
           pool: intent.pool,
           positionMint: intent.positionMints[0] ?? key?.address,
+          opening: owner && intent.opening ? { owner, prices: intent.opening.prices } : undefined,
           expiresAt: res.expiresAt,
           txs: checked.txs.map((t, i) => ({ bytes: t.bytes, label: res.details[i]?.label ?? `tx ${i + 1}` })),
           deviceKey: key,
@@ -254,7 +256,13 @@ export default function Review() {
             </Text>
           </View>
           <Text style={[s.h1, { fontSize: 32 }]}>
-            {done.status === 'confirmed' ? 'Done' : done.status === 'failed' ? 'Failed' : 'Waiting for confirmation'}
+            {done.status === 'confirmed'
+              ? intent.action === 'open'
+                ? 'Position opened'
+                : 'Done'
+              : done.status === 'failed'
+                ? 'Failed'
+                : 'Waiting for confirmation'}
           </Text>
         </View>
         <Card>
@@ -270,7 +278,14 @@ export default function Review() {
             />
           ))}
         </Card>
-        <Button title="Back to home" onPress={() => router.dismissTo('/')} />
+        {done.status === 'confirmed' && intent.action === 'open' && done.positionMint ? (
+          <Button title="View position" onPress={() => router.replace(`/position/${done.positionMint}`)} />
+        ) : null}
+        <Button
+          kind={done.status === 'confirmed' && intent.action === 'open' ? 'secondary' : 'primary'}
+          title="Back to home"
+          onPress={() => router.dismissTo('/')}
+        />
       </ScrollView>
     )
   }
@@ -281,6 +296,15 @@ export default function Review() {
         <Label>Review before signing</Label>
         <Text style={[s.h1, { fontSize: 28 }]}>{intent.title}</Text>
       </View>
+      {intent.opening ? (
+        <View style={[s.card, { gap: 6 }]}>
+          <KV k="Budget" v={usd(intent.opening.budgetUsd)} hint={intent.opening.funding} />
+          <KV k="Estimated gross fees" v={feeText(intent.opening.daily) + '/day'} hint="While in range, before costs" />
+          <Text style={s.small}>
+            Price changes can outweigh fees. Check the actual token limits and swap below before signing.
+          </Text>
+        </View>
+      ) : null}
       {intent.notes?.length ? (
         <View style={s.card}>
           <Spoiler title="What to know">

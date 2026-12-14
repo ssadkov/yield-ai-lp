@@ -10,20 +10,27 @@ export default function About() {
       <Card>
         <Text style={s.h1}>Yield AI LP</Text>
         <Text style={s.text}>
-          Plans, opens, watches and rebalances Orca Whirlpool concentrated-liquidity positions. Positions stay in your
-          wallet; the server only builds unsigned transactions, and this phone checks every transaction before your
-          wallet signs it.
+          Compare trading fees, choose a range and manage your Orca positions. Your wallet signs each action after the
+          phone checks the transactions.
         </Text>
       </Card>
       <Card>
-        <Text style={s.h2}>Risks</Text>
+        <Text style={s.h2}>What can change your return?</Text>
         <Text style={s.text}>
-          • Concentrated liquidity is not a savings product. Below your range the position is entirely the first token
-          of the pair; above it, entirely the second.
+          USDC-only entry swaps part of your deposit into the paired token. You take price risk on that asset, even if
+          you start with dollars.
         </Text>
         <Text style={s.text}>
-          • Fee estimates are estimates from CoinGecko volume and current liquidity. Fees are not profit: price moves
-          can cost more than the fees earn (impermanent loss).
+          The price risk label measures 7-day volatility. It does not cover liquidity, issuer, smart contract or depeg
+          risks. Tokenized stocks and ETFs can also gap when markets reopen.
+        </Text>
+        <Text style={s.text}>
+          • Concentrated liquidity is not a savings product. Below your range the position is entirely the first token
+          of the pair. Above it, entirely the second.
+        </Text>
+        <Text style={s.text}>
+          • We estimate fees from CoinGecko volume and current liquidity. Price moves can cost more than the fees earn
+          (impermanent loss).
         </Text>
         <Text style={s.text}>• Nothing here is financial advice.</Text>
       </Card>

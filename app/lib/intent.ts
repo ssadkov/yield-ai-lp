@@ -14,8 +14,9 @@ export interface Intent {
   build: (owner: string, deviceKey?: DeviceKey) => Promise<TxResponse>
   /** Lines shown above the transaction summary (risk text etc.). */
   notes?: string[]
+  opening?: { budgetUsd: number; funding: string; daily: number; prices: Record<string, number | null> }
   /** Symbols, decimals and prices of the pool tokens, for amounts on the result screen. */
-  tokens?: Array<{ mint: string; symbol: string; decimals: number; priceUsd: number | null }>
+  tokens?: { mint: string; symbol: string; decimals: number; priceUsd: number | null }[]
 }
 
 let current: Intent | null = null

@@ -1,3 +1,4 @@
+import { currentSelection } from './opportunities'
 import { AppConfig } from '@/constants/app-config'
 import type {
   FeaturedResponse,
@@ -47,7 +48,10 @@ export function createApi(base: string = AppConfig.apiBase, fetchFn: FetchFn = (
     findPools: (token?: string, sort: 'volume' | 'tvl' | 'feeApr' = 'volume') =>
       call<FinderResponse>(`/api/v1/pools?${new URLSearchParams({ ...(token ? { token } : {}), sort }).toString()}`),
     trending: () => call<FinderResponse>('/api/v1/pools/trending'),
-    featured: () => call<FeaturedResponse>('/api/v1/pools/featured'),
+    featured: async () =>
+      currentSelection(await call<FeaturedResponse>('/api/v1/pools/featured'), () =>
+        call<FinderResponse>('/api/v1/pools?token=GLDx&sort=volume'),
+      ),
     pool: (address: string) => call<PoolOverview>(`/api/v1/pools/${address}`),
     volatility: (address: string, interval = 'hour', window = '30d') =>
       call<{ volatility: { sigmaDaily: number } } & Record<string, unknown>>(
@@ -55,10 +59,7 @@ export function createApi(base: string = AppConfig.apiBase, fetchFn: FetchFn = (
       ),
     candles: (address: string) =>
       call<
-        { candles: Array<{ t: number; o: number; h: number; l: number; c: number; v: number }> } & Record<
-          string,
-          unknown
-        >
+        { candles: { t: number; o: number; h: number; l: number; c: number; v: number }[] } & Record<string, unknown>
       >(`/api/v1/pools/${address}/candles?interval=hour&window=7d`),
     plan: (body: {
       pool: string
@@ -79,7 +80,7 @@ export function createApi(base: string = AppConfig.apiBase, fetchFn: FetchFn = (
     insight: (owner: string, positionMint: string) =>
       call<
         {
-          moved: { text: string | null; largeTrades: Array<{ time: string; kind: string; volumeUsd: number }> }
+          moved: { text: string | null; largeTrades: { time: string; kind: string; volumeUsd: number }[] }
           health: null | {
             hours: number
             inRangeHours: number

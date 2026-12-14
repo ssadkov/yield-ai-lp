@@ -20,6 +20,7 @@ import { PriceChart } from '@/components/price-chart'
 import { colors, F, s } from '@/constants/theme'
 import { api } from '@/lib/api'
 import { amount, days, pct, price, rawFromUi, usd } from '@/lib/format'
+import { feeText, parseBudget, USDC } from '@/lib/opportunities'
 import { setIntent } from '@/lib/intent'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import type { Plan } from '@/lib/types'
@@ -66,6 +67,12 @@ function startOpen(plan: Plan, deposit: 'both' | 'A' | 'B', amountUsd: number) {
     positionMints: [],
     needsDeviceKey: true,
     notes: plan.risk,
+    opening: {
+      budgetUsd: amountUsd,
+      funding: deposit === 'both' ? A.symbol + ' + ' + B.symbol : (deposit === 'A' ? A.symbol : B.symbol) + ' only',
+      daily: plan.fees.feesPerDayUsd,
+      prices: { [A.mint]: A.priceUsd, [B.mint]: B.priceUsd },
+    },
     build: (owner, key) =>
       api.txOpen({
         owner,
@@ -83,15 +90,22 @@ function startOpen(plan: Plan, deposit: 'both' | 'A' | 'B', amountUsd: number) {
 }
 
 export default function PlanScreen() {
-  const { address } = useLocalSearchParams<{ address: string }>()
+  const {
+    address,
+    budget,
+    width: initialWidth,
+    target: initialTarget,
+  } = useLocalSearchParams<{ address: string; budget?: string; width?: string; target?: string }>()
+  const preset = parseBudget(budget ?? '')
+  const initial = preset >= 1 && preset <= 1e9 ? preset : 1000
   const wallet = useSeekerWallet()
-  const [amountText, setAmountText] = useState('1000')
-  const [mode, setMode] = useState<'days' | 'width'>('days')
-  const [width, setWidth] = useState(10)
-  const [target, setTarget] = useState(7)
-  const [deposit, setDeposit] = useState<'both' | 'A' | 'B'>('B')
+  const [amountText, setAmountText] = useState(String(initial))
+  const [mode, setMode] = useState<'days' | 'width'>(WIDTHS.includes(Number(initialWidth)) ? 'width' : 'days')
+  const [width, setWidth] = useState(WIDTHS.includes(Number(initialWidth)) ? Number(initialWidth) : 10)
+  const [target, setTarget] = useState(DAYS.includes(Number(initialTarget)) ? Number(initialTarget) : 7)
+  const [selection, setDeposit] = useState<'both' | 'A' | 'B' | null>(null)
   const [walletError, setWalletError] = useState<unknown>(null)
-  const amountUsd = Number(amountText.replace(/[^0-9.]/g, ''))
+  const amountUsd = parseBudget(amountText)
   const valid = Number.isFinite(amountUsd) && amountUsd >= 1 && amountUsd <= 1e9
 
   const q = useQuery({
@@ -102,6 +116,7 @@ export default function PlanScreen() {
   })
   const candles = useQuery({ queryKey: ['candles', address], queryFn: () => api.candles(address) })
   const plan = q.data?.plan
+  const deposit = selection ?? (plan?.pool.tokenA.mint === USDC ? 'A' : 'B')
   const owner = wallet.account?.address
   const mints = plan ? [plan.pool.tokenA.mint, plan.pool.tokenB.mint] : []
   const bal = useQuery({
@@ -136,23 +151,47 @@ export default function PlanScreen() {
   const B = plan?.pool.tokenB.symbol ?? ''
   const A = plan?.pool.tokenA.symbol ?? ''
   const blockedFunds = !!funds?.tokens.length
+  const unpriced =
+    !!plan && deposit !== 'both' && !(deposit === 'A' ? plan.pool.tokenA.priceUsd : plan.pool.tokenB.priceUsd)
   const cta = !wallet.account
     ? 'Connect wallet'
-    : plan?.guard.verdict === 'blocked'
-      ? 'This pool cannot be used'
-      : blockedFunds
-        ? 'Not enough in your wallet'
-        : `Review & sign · ${usd(valid ? amountUsd : null)}`
+    : unpriced
+      ? 'Token price unavailable'
+      : plan?.guard.verdict === 'blocked'
+        ? 'This pool cannot be used'
+        : blockedFunds
+          ? 'Not enough in your wallet'
+          : `Review & sign · ${usd(valid ? amountUsd : null)}`
 
   return (
     <SafeAreaView style={s.screen} edges={['bottom']}>
-      <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: 130 }]} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: 30 }]} keyboardShouldPersistTaps="handled">
         <View style={{ gap: 8 }}>
-          <Label>How much</Label>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Text style={{ fontFamily: F[800], fontSize: 44, color: colors.muted }}>$</Text>
+          <View style={s.row}>
+            <Label>Deposit value · USD</Label>
+            {plan ? (
+              <Text style={{ color: colors.navy, fontFamily: F[700], fontSize: 16 }}>
+                {A} / {B}
+              </Text>
+            ) : null}
+          </View>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+              backgroundColor: colors.card,
+              borderWidth: 1,
+              borderColor: '#A6BEDB',
+              borderRadius: 16,
+              paddingHorizontal: 14,
+              paddingVertical: 7,
+            }}
+          >
+            <Text style={{ fontFamily: F[800], fontSize: 34, color: colors.muted }}>$</Text>
             <TextInput
-              style={{ flex: 1, fontFamily: F[800], fontSize: 44, color: colors.text, padding: 0 }}
+              style={{ flex: 1, fontFamily: F[800], fontSize: 34, color: colors.text, padding: 0 }}
+              selectTextOnFocus
               keyboardType="decimal-pad"
               value={amountText}
               onChangeText={setAmountText}
@@ -171,8 +210,44 @@ export default function PlanScreen() {
           ) : null}
         </View>
 
-        <View style={{ gap: 10 }}>
-          <Label>{mode === 'days' ? 'Stay in range for about' : 'Range width'}</Label>
+        {plan ? (
+          <View style={{ gap: 10 }}>
+            <Label>Deposit from</Label>
+            <View style={s.rowWrap}>
+              <Chip label={`${B} only`} selected={deposit === 'B'} onPress={() => setDeposit('B')} />
+              <Chip label={`${A} only`} selected={deposit === 'A'} onPress={() => setDeposit('A')} />
+              <Chip label="Both" selected={deposit === 'both'} onPress={() => setDeposit('both')} />
+            </View>
+            <Text style={s.muted}>
+              {deposit === 'both'
+                ? `${amount(plan.deposit.amountA, A)} + ${amount(plan.deposit.amountB, B)}`
+                : 'Orca swaps part of your deposit into the other token. Keep SOL for fees and rent.'}
+            </Text>
+            {bal.error ? <ErrorBox error={bal.error} onRetry={() => bal.refetch()} /> : null}
+            {funds ? (
+              <View style={{ gap: 4 }}>
+                <Text style={s.small}>
+                  In your wallet: {amount(funds.haveA, A)} · {amount(funds.haveB, B)} · {amount(funds.sol, 'SOL')}
+                </Text>
+                {funds.tokens.map((t) => (
+                  <Text key={t.symbol} style={[s.small, { color: colors.warn }]}>
+                    Not enough {t.symbol}: this needs {amount(t.needUi, t.symbol)}, the wallet has{' '}
+                    {amount(t.haveUi, t.symbol)}.
+                  </Text>
+                ))}
+                {funds.lowSol ? (
+                  <Text style={[s.small, { color: colors.warn }]}>
+                    Keep about 0.01 SOL for account rent and network fees (estimate).
+                  </Text>
+                ) : null}
+              </View>
+            ) : bal.isLoading && owner ? (
+              <Text style={s.small}>Reading your wallet balance…</Text>
+            ) : null}
+          </View>
+        ) : null}
+        <View style={{ gap: 8 }}>
+          <Label>{mode === 'days' ? 'Target time in range' : 'Range width'}</Label>
           <View style={s.rowWrap}>
             {mode === 'days'
               ? DAYS.map((d) => <Chip key={d} label={`${d} d`} selected={target === d} onPress={() => setTarget(d)} />)
@@ -180,9 +255,13 @@ export default function PlanScreen() {
                   <Chip key={w} label={`±${w} %`} selected={width === w} onPress={() => setWidth(w)} />
                 ))}
           </View>
-          <Pressable accessibilityRole="button" onPress={() => setMode(mode === 'days' ? 'width' : 'days')}>
+          <Pressable
+            style={{ minHeight: 40, justifyContent: 'center' }}
+            accessibilityRole="button"
+            onPress={() => setMode(mode === 'days' ? 'width' : 'days')}
+          >
             <Text style={{ fontFamily: F[600], fontSize: 15, color: colors.accent }}>
-              {mode === 'days' ? 'Set the range width instead' : 'Choose by days in range instead'}
+              {mode === 'days' ? 'Set a custom width' : 'Choose by days'}
             </Text>
           </Pressable>
         </View>
@@ -193,11 +272,19 @@ export default function PlanScreen() {
         {plan ? (
           <>
             <View style={[s.card, { backgroundColor: colors.gainSoft, borderColor: colors.gainSoft, gap: 6 }]}>
-              <Label>You could earn</Label>
-              <BigNumber value={usd(plan.fees.feesPerDayUsd)} tail=" a day" size={48} color={colors.gain} />
+              <Label>Estimated trading fees</Label>
+              <View style={s.row}>
+                <BigNumber value={feeText(plan.fees.feesPerDayUsd)} tail=" / day" size={34} color={colors.gain} />
+                <Text style={[s.small, { color: colors.gain, fontFamily: F[700] }]}>
+                  {pct(plan.fees.feeAprPct, 1)} APR
+                </Text>
+              </View>
               <Text style={s.text}>
-                while the price stays in your range ({pct(plan.fees.feeAprPct, 0)} a year). Expected time in range:{' '}
-                <Text style={{ fontFamily: F[700] }}>{days(plan.expectedDaysInRange.days)}</Text>.
+                {feeText(plan.fees.feesPerDayUsd * 7)} over 7 days if the price stays in range and trading holds steady.
+              </Text>
+              <Text style={s.small}>
+                Estimated time in range · {days(plan.expectedDaysInRange.days)}. Gross fees exclude costs and price
+                losses.
               </Text>
             </View>
 
@@ -230,10 +317,37 @@ export default function PlanScreen() {
                 />
               ) : null}
               <Text style={s.small}>
-                Below the range you hold only {A}, above it only {B}; outside it earns nothing until you rebalance.
+                Below the range you hold only {A}, above it only {B}; fees pause until the price returns or you
+                rebalance.
               </Text>
             </Card>
 
+            <Button
+              title="Ask AI about this plan"
+              kind="secondary"
+              size="medium"
+              onPress={() =>
+                router.push({
+                  pathname: '/assistant',
+                  params: {
+                    prompt:
+                      'Explain the ' +
+                      A +
+                      '/' +
+                      B +
+                      ' plan for $' +
+                      amountUsd +
+                      ' (' +
+                      address +
+                      '), ' +
+                      (mode === 'days' ? target + ' target days' : 'width ±' + width + '%') +
+                      ', funded with ' +
+                      (deposit === 'both' ? 'both tokens' : (deposit === 'A' ? A : B) + ' only') +
+                      '. Compare daily fees with a downside scenario.',
+                  },
+                })
+              }
+            />
             <View style={s.card}>
               <Spoiler title="What if the price moves?">
                 <Text style={s.small}>
@@ -324,61 +438,27 @@ export default function PlanScreen() {
                 ))}
               </Spoiler>
             </View>
-
-            <View style={{ gap: 10 }}>
-              <Label>Pay with</Label>
-              <View style={s.rowWrap}>
-                <Chip label={`${B} only`} selected={deposit === 'B'} onPress={() => setDeposit('B')} />
-                <Chip label={`${A} only`} selected={deposit === 'A'} onPress={() => setDeposit('A')} />
-                <Chip label="Both" selected={deposit === 'both'} onPress={() => setDeposit('both')} />
-              </View>
-              <Text style={s.muted}>
-                {deposit === 'both'
-                  ? `${amount(plan.deposit.amountA, A)} + ${amount(plan.deposit.amountB, B)}`
-                  : 'The right share is swapped on Orca first (in the same or the next transaction).'}
-              </Text>
-              {funds ? (
-                <View style={{ gap: 4 }}>
-                  <Text style={s.small}>
-                    In your wallet: {amount(funds.haveA, A)} · {amount(funds.haveB, B)} · {amount(funds.sol, 'SOL')}
-                  </Text>
-                  {funds.tokens.map((t) => (
-                    <Text key={t.symbol} style={[s.small, { color: colors.warn }]}>
-                      Not enough {t.symbol}: this needs {amount(t.needUi, t.symbol)}, the wallet has{' '}
-                      {amount(t.haveUi, t.symbol)}.
-                    </Text>
-                  ))}
-                  {funds.lowSol ? (
-                    <Text style={[s.small, { color: colors.warn }]}>
-                      Keep about 0.01 SOL for account rent and network fees (estimate).
-                    </Text>
-                  ) : null}
-                </View>
-              ) : bal.isLoading && owner ? (
-                <Text style={s.small}>Reading your wallet balance…</Text>
-              ) : null}
-            </View>
           </>
         ) : null}
       </ScrollView>
 
-      <View
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          padding: 20,
-          paddingBottom: 28,
-          backgroundColor: colors.bg,
-          borderTopWidth: 1,
-          borderTopColor: colors.border,
-        }}
-      >
+      <View style={{ padding: 14, borderTopWidth: 1, borderTopColor: colors.border, gap: 7 }}>
+        {plan ? (
+          <View style={[s.row, { flexWrap: 'wrap' }]}>
+            <Text style={[s.small, { fontFamily: F[600] }]}>
+              {usd(amountUsd)} · {deposit === 'both' ? 'Both tokens' : (deposit === 'A' ? A : B) + ' only'}
+            </Text>
+            <Text style={[s.small, { color: colors.gain, fontFamily: F[700] }]}>
+              Est. {feeText(plan.fees.feesPerDayUsd)}/day
+            </Text>
+          </View>
+        ) : null}
         {walletError ? <ErrorBox error={walletError} /> : null}
         <Button
           title={cta}
-          disabled={wallet.account ? !plan || !valid || plan.guard.verdict === 'blocked' || blockedFunds : false}
+          disabled={
+            wallet.account ? !plan || !valid || unpriced || plan.guard.verdict === 'blocked' || blockedFunds : false
+          }
           onPress={() => {
             if (!wallet.account)
               return void wallet.connect({ anyWallet: false }).then(() => setWalletError(null), setWalletError)

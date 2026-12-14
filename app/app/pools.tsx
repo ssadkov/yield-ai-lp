@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Card, Chip, CoinGeckoAttribution, Empty, ErrorBox, Loading, Pill, Sources, TokenPair } from '@/components/ui'
 import { colors, F, s } from '@/constants/theme'
 import { api } from '@/lib/api'
+import { feeRate } from '@/lib/opportunities'
 import { pct, usd } from '@/lib/format'
 import type { FinderRow } from '@/lib/types'
 
@@ -17,7 +18,14 @@ function PoolRow({ p }: { p: FinderRow }) {
       onPress={() => router.push(`/pool/${p.address}`)}
       style={({ pressed }) => [
         s.card,
-        { opacity: pressed ? 0.85 : 1, flexDirection: 'row', alignItems: 'center', gap: 14 },
+        {
+          opacity: pressed ? 0.85 : 1,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          padding: 13,
+          backgroundColor: colors.bg,
+        },
       ]}
     >
       <TokenPair
@@ -26,15 +34,19 @@ function PoolRow({ p }: { p: FinderRow }) {
         size={36}
       />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={s.h2} numberOfLines={1}>
+        <Text style={[s.h2, { fontSize: 16 }]} adjustsFontSizeToFit numberOfLines={1}>
           {p.name}
         </Text>
         <Text style={s.small}>
-          TVL {usd(p.tvlUsd)} · Vol {usd(p.volume24hUsd)}
+          TVL {usd(p.tvlUsd)}
+          {'\n'}24h volume {usd(p.volume24hUsd)}
         </Text>
       </View>
       <View style={{ alignItems: 'flex-end', gap: 4 }}>
-        <Text style={{ fontFamily: F[800], fontSize: 20, color: colors.gain }}>{pct(p.feeAprPct, 0)}</Text>
+        <Text style={{ fontFamily: F[800], fontSize: 20, color: tone === 'danger' ? colors.muted : colors.gain }}>
+          {feeRate(p.feeAprPct)}
+        </Text>
+        <Text style={s.small}>Fee APR</Text>
         {p.guard.verdict !== 'ok' ? <Pill text={p.guard.verdict === 'warn' ? 'Check' : 'Blocked'} tone={tone} /> : null}
       </View>
     </Pressable>
@@ -62,8 +74,8 @@ export default function Pools() {
     <ScrollView style={s.screen} contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
       <TextInput
         style={s.input}
-        placeholder="Search a token: SOL, cbBTC or a mint"
-        placeholderTextColor={colors.faint}
+        placeholder="Search SOL, SPYx or a token mint"
+        placeholderTextColor={colors.muted}
         value={query}
         onChangeText={setQuery}
         autoCapitalize="none"
@@ -85,6 +97,11 @@ export default function Pools() {
         </View>
       ) : null}
 
+      {finder.data && finder.data.pools.length ? (
+        <Text style={s.small}>
+          Pool fees annualized from 24h volume. Open a pair to check risk and simulate a deposit.
+        </Text>
+      ) : null}
       {finder.isLoading ? <Loading label="Asking CoinGecko for pools…" /> : null}
       {finder.error ? <ErrorBox error={finder.error} onRetry={() => finder.refetch()} /> : null}
       {finder.data && finder.data.pools.length === 0 ? (

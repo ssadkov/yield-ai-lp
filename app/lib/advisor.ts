@@ -67,7 +67,7 @@ export function advise(input: {
         id: `out:${p.positionMint}`,
         tone: 'danger',
         title: `${p.label} left its range`,
-        body: 'It earns no fees until the price comes back. Rebalance to a new range around the current price.',
+        body: 'It earns no fees until the price comes back. You can wait or review a new range.',
         cta: { label: 'Rebalance', href },
         ask: `My ${p.label} position is out of range. Should I rebalance now or wait?`,
       })
@@ -77,14 +77,16 @@ export function advise(input: {
         id: `edge:${p.positionMint}`,
         tone: 'warn',
         title: `${p.label} is close to the edge`,
-        body: `The price is ${to.toFixed(1)} % from the end of your range. Re-centre it to keep earning.`,
+        body: `The price is ${to.toFixed(1)} % from the end of your range. Compare the cost of rebalancing with waiting.`,
         cta: { label: 'Rebalance', href },
         ask: `My ${p.label} position is near the edge of its range. Should I rebalance?`,
       })
     }
   }
 
-  const byBase = new Map(featured.filter((f) => f.baseMint).map((f) => [f.baseMint!, f]))
+  const byBase = new Map(
+    featured.filter((f) => f.baseMint && f.guard.verdict !== 'blocked').map((f) => [f.baseMint!, f]),
+  )
   // A volatile token the user already holds: earn on it in its own pool.
   const held = holdings.find((h) => h.usd >= MIN_USD && byBase.has(h.mint))
   if (held) {
@@ -95,9 +97,9 @@ export function advise(input: {
       tone: 'accent',
       title: `Put your ${held.symbol} to work`,
       body:
-        `You hold ${money(held.usd)} of ${held.symbol}. In ${pool.name} it earns trading fees` +
+        `You hold ${money(held.usd)} of ${held.symbol}. Estimated gross fees in ${pool.name}` +
         (day !== null ? `: about ${money(day)} a day at today's rate.` : '.') +
-        ` Half of it is swapped to ${pool.quoteSymbol ?? 'USDC'}.`,
+        ` Single-token entry swaps part into ${pool.quoteSymbol ?? 'USDC'}.`,
       cta: { label: `Earn on ${held.symbol}`, href: `/plan/${pool.address}` },
       ask: `I hold ${held.amount.toPrecision(4)} ${held.symbol}. Is ${pool.name} a good place for it, and what range would you use?`,
     })
@@ -116,9 +118,9 @@ export function advise(input: {
         tone: 'accent',
         title: `${money(usdc.usd)} USDC is sitting idle`,
         body:
-          `${best.name} pays the most in fees today` +
+          `${best.name} has the highest estimated fee APR of these pools` +
           (day !== null ? `: about ${money(day)} a day for your USDC.` : '.') +
-          ` Half becomes ${best.baseSymbol ?? 'the other token'}, so its price moves your balance.`,
+          ` Part becomes ${best.baseSymbol ?? 'the other token'}, so its price moves your balance.`,
         cta: { label: `Earn with ${best.baseSymbol ?? 'it'}`, href: `/plan/${best.address}` },
         ask: `I have ${money(usdc.usd)} USDC idle. Which pool would you use and why?`,
       })

@@ -37,11 +37,11 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false, title: 'Yield AI LP' }} />
-        <Stack.Screen name="pool/[address]" options={{ title: '' }} />
-        <Stack.Screen name="plan/[address]" options={{ title: 'Start earning' }} />
+        <Stack.Screen name="pool/[address]" options={{ title: 'Pool overview' }} />
+        <Stack.Screen name="plan/[address]" options={{ title: 'Plan deposit' }} />
         <Stack.Screen name="review" options={{ title: 'Review & sign' }} />
         <Stack.Screen name="positions" options={{ title: 'Your positions' }} />
-        <Stack.Screen name="position/[mint]" options={{ title: '' }} />
+        <Stack.Screen name="position/[mint]" options={{ title: 'Position' }} />
         <Stack.Screen name="alerts" options={{ title: 'Alerts' }} />
         <Stack.Screen name="assistant" options={{ title: 'AI advisor' }} />
         <Stack.Screen name="about" options={{ title: 'About & risks' }} />

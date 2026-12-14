@@ -19,8 +19,10 @@ import {
   Spoiler,
   TokenPair,
 } from '@/components/ui'
-import { colors, F, s } from '@/constants/theme'
+import { colors, s } from '@/constants/theme'
 import { api } from '@/lib/api'
+import { readOpening } from '@/lib/read-opening'
+import { feeText } from '@/lib/opportunities'
 import { amount, pct, price, usd } from '@/lib/format'
 import { REBALANCE_WIDTHS, startAction, startRebalance } from '@/lib/position-actions'
 import { RangeBar, statusText } from '@/components/position-ui'
@@ -34,6 +36,13 @@ export default function PositionDetail() {
   const q = useQuery({ queryKey: ['positions', owner], queryFn: () => api.positions(owner!), enabled: !!owner })
   const featured = useQuery({ queryKey: ['featured'], queryFn: () => api.featured(), staleTime: 60_000 })
   const p = q.data?.positions.find((x) => x.positionMint === mint)
+  const opening = useQuery({
+    queryKey: ['opening', owner, mint],
+    queryFn: () => readOpening(owner!, p!),
+    enabled: !!owner && !!p,
+    staleTime: 60 * 60_000,
+    retry: 1,
+  })
   const ins = useQuery({
     queryKey: ['insight', owner, mint],
     queryFn: () => api.insight(owner!, mint),
@@ -49,13 +58,13 @@ export default function PositionDetail() {
   const f = featured.data?.pools.find((x) => x.address === p.pool)
   const out = p.status !== 'in-range'
   const tone = out ? 'danger' : p.edge.nearEdge ? 'warn' : 'gain'
-  const feesUsd = p.fees.valueUsd ?? 0
+  const feesUsd = p.fees.valueUsd
   const canClaim = p.fees.feeA > 0 || p.fees.feeB > 0
   const [dollars, cents] = usd(p.valueUsd).split('.')
 
   return (
     <SafeAreaView style={s.screen} edges={['bottom']}>
-      <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: 140 }]}>
+      <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: 24 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <TokenPair
             a={{ uri: f?.baseImageUrl, symbol: p.tokenA.symbol }}
@@ -74,10 +83,52 @@ export default function PositionDetail() {
         <View style={{ gap: 4 }}>
           <Label>Position value</Label>
           <BigNumber value={dollars} tail={cents ? `.${cents}` : ''} size={56} />
-          <Text style={[s.text, { color: colors.gain, fontFamily: F[600] }]}>
-            +{usd(feesUsd)} in fees, not claimed yet{p.fees.live ? '' : ' (last stored)'}
-          </Text>
+          <Text style={s.muted}>Includes unclaimed fees when priced.</Text>
         </View>
+        <Card>
+          <KV
+            k="Opening deposit"
+            v={
+              opening.data?.usdAtPlan != null
+                ? '≈ ' + usd(opening.data.usdAtPlan)
+                : opening.isLoading
+                  ? 'Checking…'
+                  : opening.data
+                    ? 'In tokens'
+                    : 'Unavailable'
+            }
+          />
+          {opening.data ? (
+            <Text style={s.small}>
+              {[
+                opening.data.amountA > 0 ? amount(opening.data.amountA, p.tokenA.symbol) : null,
+                opening.data.amountB > 0 ? amount(opening.data.amountB, p.tokenB.symbol) : null,
+              ]
+                .filter(Boolean)
+                .join(' + ')}
+              {opening.data.usdAtPlan !== null ? ' · at plan prices' : ''}
+            </Text>
+          ) : null}
+          <KV
+            k="Liquidity now"
+            v={usd(
+              p.tokenA.valueUsd != null && p.tokenB.valueUsd != null ? p.tokenA.valueUsd + p.tokenB.valueUsd : null,
+            )}
+          />
+          <KV k="Unclaimed fees" v={feeText(feesUsd)} hint={p.fees.live ? 'Before claim costs' : 'Last recorded'} />
+          <KV
+            k="Est. fees over 24h"
+            v={out ? 'Paused' : feeText(ins.data?.health?.projection24hUsd)}
+            hint={out ? 'Outside range' : 'If in range all day at recent volume'}
+          />
+          <Text style={s.small}>Fees exclude past claims. Price moves and costs affect your total return.</Text>
+        </Card>
+        <Button
+          kind="secondary"
+          size="medium"
+          title="Ask AI about this position"
+          onPress={() => router.push({ pathname: '/assistant', params: { position: p.positionMint } })}
+        />
 
         {out ? (
           <View style={[s.card, { backgroundColor: colors.dangerSoft, borderColor: colors.dangerSoft }]}>
@@ -131,7 +182,7 @@ export default function PositionDetail() {
                   hint={pct(ins.data.health.inRangeShare * 100, 0)}
                 />
                 <KV
-                  k="Fees earned (estimate)"
+                  k="Modeled fees"
                   v={usd(ins.data.health.feesEst24hUsd)}
                   hint={`vs ${usd(ins.data.health.projection24hUsd)} if always in range`}
                 />
@@ -158,22 +209,12 @@ export default function PositionDetail() {
           </Spoiler>
         </View>
 
-        <Button
-          title="✦ Ask AI about this position"
-          kind="secondary"
-          onPress={() => router.push({ pathname: '/assistant', params: { position: p.positionMint } })}
-        />
         <Button title="Close position" kind="danger" size="medium" onPress={() => startAction(p, 'close')} />
       </ScrollView>
 
       <View
         style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          padding: 20,
-          paddingBottom: 28,
+          padding: 16,
           backgroundColor: colors.bg,
           borderTopWidth: 1,
           borderTopColor: colors.border,
@@ -183,7 +224,7 @@ export default function PositionDetail() {
       >
         <Button
           flex
-          title={canClaim ? `Claim ${usd(feesUsd)}` : 'No fees yet'}
+          title={canClaim ? (feesUsd != null ? 'Claim ' + feeText(feesUsd) : 'Claim fees') : 'No fees yet'}
           disabled={!canClaim}
           onPress={() => startAction(p, 'claim')}
         />

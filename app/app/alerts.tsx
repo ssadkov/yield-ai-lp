@@ -10,7 +10,7 @@ import { colors, s } from '@/constants/theme'
 import { api } from '@/lib/api'
 
 type Kind = 'near-edge' | 'out-of-range' | 'back-in-range' | 'peg' | 'vol-spike' | 'fee-drop'
-const KINDS: Array<[Kind, string]> = [
+const KINDS: [Kind, string][] = [
   ['out-of-range', 'Price left my range'],
   ['near-edge', 'Price is near an edge'],
   ['back-in-range', 'Price came back into range'],
@@ -100,11 +100,13 @@ export default function Alerts() {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.scroll}>
+      <Text style={s.h1}>Watch my ranges</Text>
+      <Text style={s.muted}>Choose when to get notified. Alerts never move your funds.</Text>
       <Card>
-        <Text style={s.h2}>Tell me when</Text>
+        <Text style={s.h2}>Notify me when</Text>
         {KINDS.map(([k, label]) => (
           <View key={k} style={s.row}>
-            <Text style={s.text}>{label}</Text>
+            <Text style={[s.text, { flex: 1 }]}>{label}</Text>
             <Switch
               value={kinds.includes(k)}
               onValueChange={() => toggle(k)}
@@ -115,19 +117,20 @@ export default function Alerts() {
         ))}
       </Card>
       <Card>
-        <Text style={s.h2}>“Near edge” means</Text>
+        <Text style={s.h2}>When to warn me</Text>
+        <Text style={s.muted}>
+          Alert me in the last {Math.round(edge * 100)}% of the distance from the middle to either edge. A higher number
+          warns earlier.
+        </Text>
         <View style={s.rowWrap}>
           {[0.15, 0.25, 0.4].map((v) => (
-            <Chip
-              key={v}
-              label={`last ${Math.round(v * 100)} % of the half-range`}
-              selected={edge === v}
-              onPress={() => setEdge(v)}
-            />
+            <Chip key={v} label={`${Math.round(v * 100)}%`} selected={edge === v} onPress={() => setEdge(v)} />
           ))}
         </View>
         <View style={s.row}>
-          <Text style={s.text}>Quiet hours 23:00–07:00 (only “left my range”)</Text>
+          <Text style={[s.text, { flex: 1 }]}>
+            Quiet hours 23:00–07:00. Only send alerts when price leaves the range.
+          </Text>
           <Switch
             value={quiet}
             onValueChange={setQuiet}
@@ -138,11 +141,11 @@ export default function Alerts() {
       </Card>
       {error ? <ErrorBox error={error} /> : null}
       {status ? <Text style={[s.text, { color: colors.accent }]}>{status}</Text> : null}
-      <Button title="Save and turn on alerts" busy={busy} onPress={save} />
+      <Button title={token ? 'Save changes' : 'Turn on alerts'} busy={busy} onPress={save} />
       {token ? <Button title="Turn alerts off" kind="secondary" busy={busy} onPress={off} /> : null}
       <Text style={s.small}>
-        Your wallet address and an Expo push token are stored on the Yield AI LP server to send these alerts. Nothing
-        else. Tapping an alert opens the position with the rebalance sheet.
+        Your wallet address and an Expo push token are stored on the Yield AI LP server along with your alert
+        preferences. Tapping an alert opens the position with the rebalance sheet.
       </Text>
     </ScrollView>
   )

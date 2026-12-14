@@ -23,7 +23,8 @@ export interface ExecuteInput {
   positionMint?: string
   expiresAt: string
   /** Transactions that passed the SPEC §7 check. */
-  txs: Array<Pick<CheckedTx, 'bytes'> & { label: string }>
+  txs: (Pick<CheckedTx, 'bytes'> & { label: string })[]
+  opening?: JournalEntry['opening']
   deviceKey?: DeviceKey
 }
 
@@ -41,6 +42,7 @@ export async function executeSigned(input: ExecuteInput, deps: ExecuteDeps): Pro
     input.txs.map((t) => t.label),
     input.positionMint,
   )
+  if (input.action === 'open' && input.opening) entry.opening = input.opening
   let signed: Uint8Array[]
   try {
     const prepared: Uint8Array[] = []
@@ -106,7 +108,7 @@ export async function executeSigned(input: ExecuteInput, deps: ExecuteDeps): Pro
 /** Re-check an unresolved entry against the chain. */
 export async function resolveEntry(
   entry: JournalEntry,
-  statuses: (ids: string[]) => Promise<Array<{ confirmationStatus?: string; err: unknown } | null>>,
+  statuses: (ids: string[]) => Promise<({ confirmationStatus?: string; err: unknown } | null)[]>,
   journal: Journal,
   now = new Date(),
 ): Promise<JournalEntry> {

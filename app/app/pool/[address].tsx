@@ -22,6 +22,8 @@ import { PriceChart } from '@/components/price-chart'
 import { colors, F, s } from '@/constants/theme'
 import { api } from '@/lib/api'
 import { perDay } from '@/lib/advisor'
+import { PriceRisk } from '@/components/price-risk'
+import { USDC, feeText, feeRate, parseBudget } from '@/lib/opportunities'
 import { pct, price, usd } from '@/lib/format'
 
 function Stat({ k, v, tone }: { k: string; v: string; tone?: string }) {
@@ -34,7 +36,8 @@ function Stat({ k, v, tone }: { k: string; v: string; tone?: string }) {
 }
 
 export default function PoolScreen() {
-  const { address } = useLocalSearchParams<{ address: string }>()
+  const { address, budget } = useLocalSearchParams<{ address: string; budget?: string }>()
+  const example = [100, 1000, 10000].includes(parseBudget(budget ?? '')) ? Number(budget) : 1000
   const pool = useQuery({ queryKey: ['pool', address], queryFn: () => api.pool(address) })
   const featured = useQuery({ queryKey: ['featured'], queryFn: () => api.featured(), staleTime: 60_000 })
   const candles = useQuery({
@@ -55,13 +58,19 @@ export default function PoolScreen() {
   const B = p.tokenB.symbol
   const f = featured.data?.pools.find((x) => x.address === address)
   const apr = market?.feeAprPct ?? null
-  const day = perDay(1000, apr)
+  const day = perDay(example, apr)
+  const hasUsdc = p.tokenB.mint === USDC || p.tokenA.mint === USDC
+  const other = p.tokenB.mint === USDC ? A : B
+  const sample = '$' + example.toLocaleString('en-US')
+  const warning =
+    [...guard.checks, ...guard.tokens.flatMap((t) => t.checks)].find((c) => c.level === 'block') ??
+    [...guard.checks, ...guard.tokens.flatMap((t) => t.checks)].find((c) => c.level === 'warn' || c.level === 'unknown')
   const blocked = guard.verdict === 'blocked' || !market
   const change = market?.priceChangePct.h24 ?? null
 
   return (
     <SafeAreaView style={s.screen} edges={['bottom']}>
-      <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: 120 }]}>
+      <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: 20 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <TokenPair a={{ uri: f?.baseImageUrl, symbol: A }} b={{ uri: f?.quoteImageUrl, symbol: B }} size={48} />
           <View style={{ flex: 1, gap: 4 }}>
@@ -77,18 +86,13 @@ export default function PoolScreen() {
         </View>
 
         <View style={{ gap: 2 }}>
-          <Label>Earns in fees</Label>
-          <BigNumber
-            value={apr === null ? '—' : apr >= 10 ? apr.toFixed(0) : apr.toFixed(1)}
-            tail=" % a year"
-            size={56}
-            color={colors.gain}
-          />
-          <Text style={s.muted}>Whole pool, last 24 h, at today&apos;s volume. Not a promise.</Text>
+          <Label>Pool fee APR</Label>
+          <BigNumber value={feeRate(apr)} size={44} color={colors.gain} />
+          <Text style={s.muted}>Annualized from 24h of trading fees. Your range determines your share.</Text>
         </View>
 
         <View style={[s.card, { flexDirection: 'row' }]}>
-          <Stat k="$1,000 earns" v={day === null ? '—' : `${usd(day)}/day`} tone={colors.gain} />
+          <Stat k={'Daily on ' + sample} v={feeText(day)} tone={colors.gain} />
           <Stat k="Liquidity" v={usd(market?.tvlUsd ?? null)} />
           <Stat
             k="Price 24 h"
@@ -97,13 +101,20 @@ export default function PoolScreen() {
           />
         </View>
 
-        <Card>
-          <Text style={s.h2}>How it works</Text>
-          <Text style={s.text}>
-            You add {A} and {B} in a price range. While the price stays inside it, you earn a share of every trade.
-            Below the range you end up holding only {A}, above it only {B}, and it stops earning until you rebalance.
+        <View style={{ gap: 8 }}>
+          <Text style={s.h2}>{hasUsdc ? 'Start with USDC only' : 'Start with either token'}</Text>
+          <Text style={s.muted}>
+            {hasUsdc
+              ? 'Orca swaps part of your USDC into ' + other + '.'
+              : 'Orca swaps part of your deposit into the other token.'}{' '}
+            Keep SOL for network fees and rent.
           </Text>
-        </Card>
+          <PriceRisk address={address} detail />
+          {warning ? <Text style={[s.small, { color: colors.warn }]}>{warning.text}</Text> : null}
+          {f?.kind.toLowerCase().includes('stock') ? (
+            <Text style={s.small}>xStocks add issuer risk. Prices can jump when the underlying market reopens.</Text>
+          ) : null}
+        </View>
 
         <Card>
           <View style={s.row}>
@@ -121,7 +132,7 @@ export default function PoolScreen() {
         </Card>
 
         <View style={s.card}>
-          <Spoiler title="Safety checks">
+          <Spoiler title="Safety checks" initiallyOpen={guard.verdict === 'blocked'}>
             <Verdict verdict={guard.verdict} />
             <Checks checks={guard.checks} />
             {guard.tokens.map((t) => (
@@ -133,6 +144,10 @@ export default function PoolScreen() {
           </Spoiler>
         </View>
 
+        <Text style={s.muted}>
+          Fees pause outside the range. Below it you hold {A}, above it you hold {B}. Fees resume when the price
+          returns.
+        </Text>
         <View style={s.card}>
           <Spoiler title="Pool details">
             <KV k="Price (on-chain)" v={`${price(p.price)} ${B}`} hint={`per ${A}`} />
@@ -168,23 +183,35 @@ export default function PoolScreen() {
         </View>
       </ScrollView>
 
-      <View
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          padding: 20,
-          paddingBottom: 28,
-          backgroundColor: colors.bg,
-          borderTopWidth: 1,
-          borderTopColor: colors.border,
-        }}
-      >
+      <View style={[s.row, { padding: 16, borderTopWidth: 1, borderTopColor: colors.border }]}>
         <Button
-          title={blocked ? 'This pool cannot be used' : 'Start earning'}
+          kind="secondary"
+          title="Ask AI"
+          onPress={() =>
+            router.push({
+              pathname: '/assistant',
+              params: {
+                prompt:
+                  'For ' +
+                  sample +
+                  ' in ' +
+                  A +
+                  '/' +
+                  B +
+                  ' on Orca (' +
+                  address +
+                  '), explain daily fees, downside and how to enter with ' +
+                  (hasUsdc ? 'USDC' : B) +
+                  ' only.',
+              },
+            })
+          }
+        />
+        <Button
+          flex
+          title={blocked ? 'Unavailable' : 'Plan deposit'}
           disabled={blocked}
-          onPress={() => router.push(`/plan/${address}`)}
+          onPress={() => router.push({ pathname: '/plan/[address]', params: { address, budget: String(example) } })}
         />
       </View>
     </SafeAreaView>

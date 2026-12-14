@@ -13,8 +13,9 @@ The repo `ssadkov/yield-ai-lp` is private until submission; working branch `nigh
   (the owner enters it in Vercel themselves), Vercel env values.
 - No invented data. Every number in the UI comes from CoinGecko / chain and says so.
 - Don't edit `reference/` (pre-1-Dec ported code, kept for provenance).
-- Preserve Seed Vault data. Android recorded Seed Vault crashes on 2026-12-06. On the test
-  Seeker, Wallet is 1.23.0 and Seed Vault is 1.1.2. Jupiter via Other wallet works for sign-in.
+- Preserve Seed Vault data. On the test Seeker (Wallet 1.23.0, Seed Vault 1.1.2), the old
+  user profile hit `ARGON2_SALT_TOO_SHORT` crashes; Android profile 12 with a freshly imported
+  seed (`GnPD…GY3K`, Seeker Genesis `#85450`) signs cleanly. Jupiter via Other wallet also works.
 - Standard chat is readable by the proxy. Private chat requires verified model attestation.
   The badge only covers model attestation. See `docs/AI_REUSE.md` for the scope.
 
@@ -26,24 +27,28 @@ Production env has the CoinGecko Analyst key, RPC, FEE_BPS=1000, FEE_RECIPIENT=`
 (health shows `fee.active: true`). On 2026-12-11 Vercel Production listed all four AI variables
 and `SESSION_SECRET`. The production alias points to a Ready deployment created after those
 variables were added. The live AI status route requires wallet sign-in. Upstash is still unset.
-New this session: `GET /api/v1/pools/featured` (cbBTC/USDC, SOL/USDC, syrupUSDC/USDC, NVDAx/USDC —
-list in `packages/core/src/config.ts` `FEATURED_POOLS`), deployed and checked live.
+The active `FEATURED_POOLS` list in `packages/core/src/config.ts` is now cbBTC/USDC, SOL/USDC,
+`GLDx/USDC` (`5tGLudhm9pHtqbtfymvdarbD59AyMyYimXXwbFfzETV9`), and NVDAx/USDC. **Note:** Vercel
+Production has not been redeployed since replacing `syrupUSDC/USDC`, so `GET /api/v1/pools/featured`
+still returns `syrupUSDC` until redeploy; the app fills `GLDx/USDC` client-side (`currentSelection`
+in `app/lib/opportunities.ts`).
 
-**App** (`app/`, Expo SDK 58) — redesigned 2026-12-10 in the Yield AI Mobile style (light theme,
-Inter, big numbers, one main button, details under `Spoiler`). Commits `4fada98`, `2a7a6f3`, `ffc262e`.
-- Checked on the phone (dev build): home without wallet, pool, plan, home with wallet
-  (positions + Claim/Manage), position screen.
-- Claim tested live 2026-12-10 21:00:03 UTC, tx `3T54TRDbGCEzcMhpYHTiki4Th8rMMSKdUfgojYgcycKrntMLUSPKyhcNMbGyHVEqoAV7Qmi4XZGtDaZDaAdC3HLz`: ok, wallet got
-  0.0605 USDC + 0.00000125 cbBTC. **No Yield AI fee was sent**, for two expected reasons: the dev
-  build talks to the local server where FEE_RECIPIENT is empty, and each token's 10 % share was
-  ≈ $0.006, under `MIN_FEE_USD = 0.01` (`server/src/lib/tx/fee.ts`). A real fee transfer has
-  still never happened.
-- Not seen on the phone yet: review screen redesign (it now auto-builds + checks the unsigned
-  txs on open), result screen, rebalance sheet, close, advisor cards (none trigger for the
-  current in-range position), alerts, about.
-- Tests: app 90/90 (`cd app && npx vitest run`), server 77/77 (`npm run test --workspace server`),
-  `npx tsc --noEmit` clean. Lint: one old error in `components/notification-router.tsx`
-  (`AndroidImportance` import/namespace) — untouched, decide if it's a real bug.
+**App** (`app/`, Expo SDK 58) — updated 2026-12-14 with the yield-first UI overhaul across all
+screens (Home, Pool overview, Plan deposit, AI advisor + Android keyboard fix, Position detail with
+on-chain `Opening deposit` tracking, Positions, Alerts, About, All pools, Review result).
+- Checked live on Seeker (dev build on profile 12, wallet `GnPD…GY3K` with Genesis `#85450`):
+  Home (4 pools incl. `GLDx / USDC`, `$100/$1k/$10k` toggle, wallet modal sheet), Pool overview,
+  Plan deposit, AI advisor (Standard + NEAR Private with attestation, composer above keyboard),
+  Positions (empty state), Alerts, About, All pools.
+- Earlier live on-chain tx tests (pre-restyle UI, via Jupiter): open, rebalance (`58nH7Q7q…`), and
+  claim (`3T54TRDb…`, 2026-12-10 21:00:03 UTC: 0.0605 USDC + 0.00000125 cbBTC; no Yield AI fee
+  because local server had no `FEE_RECIPIENT` and 10 % share was < `MIN_FEE_USD = 0.01`).
+- Not tested live on the **new UI** yet: live open → open Position detail (with `Opening deposit`)
+  → review → claim result screen (with a real ≥ $0.01 Yield AI fee against production) →
+  rebalance sheet → close → home advisor suggestion card on a live position.
+- Tests (2026-12-14): app 103/103 (`cd app && npx vitest run`), core 49/49, server 78/78 (2
+  optional fixture tests skipped), `tsc --noEmit` clean, changed-file ESLint clean. (One old lint
+  issue in untouched `components/notification-router.tsx` remains.)
 
 **Release signing** — keystore at `~/.yieldai-keys/yield-ai-lp-release.jks` + `.properties`
 (owner's PC only), applied by `app/plugins/with-release-signing.js`. Cert SHA-256
@@ -64,13 +69,14 @@ Debug and release are signed with different keys: switching needs an uninstall (
    Standard answered a position question. On 2026-12-13 Private verified the NEAR model,
    ran `get_my_positions` and decrypted a Range risk answer. Repeat on the release APK.
    Check the home advisor card on device when a suggestion is available.
-2. **Finish the restyle:** `alerts`, `about`, `positions` (list), `pools` check.
-   Use `components/ui.tsx` (`Spoiler`, `BigNumber`, `Pill`, `Label`, `TokenPair`) and the sticky
-   bottom-button pattern from `app/app/pool/[address].tsx`.
-3. **Phone test pass with Phantom** (owner signs): review screen → claim result screen,
-   rebalance sheet, an open from the plan screen (small amount), close. To see a real Yield AI
-   fee, the test must hit the **production** server (release build or `EXPO_PUBLIC_API_BASE`
-   = prod) and collect ≥ $0.10 per token in fees.
+2. **Restyle & UX overhaul:** done (`alerts`, `about`, `positions`, `pools`, `index`, `pool`,
+   `plan`, `position`, `review`, `assistant` + `GLDx/USDC`). Next: redeploy `server/` to Vercel
+   Production (with owner approval) so `/api/v1/pools/featured` serves `GLDx/USDC` directly.
+3. **Phone test pass on the new UI with Seeker Wallet (`GnPD…GY3K`) / Phantom** (owner signs):
+   open from plan screen (small amount) → verify `Opening deposit` on live Position detail →
+   review → claim result screen, rebalance sheet, close. To see a real Yield AI fee, the test must
+   hit the **production** server (release build or `EXPO_PUBLIC_API_BASE` = prod) and collect
+   ≥ $0.10 per token in fees.
 4. **Push alerts** (needs owner accounts): Upstash Redis via the Vercel marketplace (server reads
    `UPSTASH_REDIS_REST_*`; a fallback to `KV_REST_API_*` was proposed, not written); Expo
    `eas-cli login` + `eas init`; Firebase `google-services.json` + FCM V1 key uploaded by the owner.

@@ -21,6 +21,7 @@ export interface JournalEntry {
   expiresAt: string
   status: JournalStatus
   txs: JournalTx[]
+  opening?: { owner: string; prices: Record<string, number | null> }
   note?: string
 }
 

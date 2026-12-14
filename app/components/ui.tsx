@@ -49,8 +49,7 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         {
-          backgroundColor: bg,
-          opacity: disabled ? 0.45 : 1,
+          backgroundColor: disabled ? colors.cardAlt : bg,
           transform: [{ scale: pressed ? 0.98 : 1 }],
           borderRadius: large ? 18 : 14,
           paddingVertical: large ? 16 : 11,
@@ -66,7 +65,16 @@ export function Button({
       {busy ? (
         <ActivityIndicator color={fg} />
       ) : (
-        <Text style={{ color: fg, fontFamily: F[700], fontSize: large ? 18 : 16 }}>{title}</Text>
+        <Text
+          style={{
+            color: disabled ? colors.muted : fg,
+            textAlign: 'center',
+            fontFamily: F[700],
+            fontSize: large ? 18 : 16,
+          }}
+        >
+          {title}
+        </Text>
       )}
     </Pressable>
   )
@@ -98,10 +106,10 @@ export function Chip({ label, selected, onPress }: { label: string; selected?: b
 export function KV({ k, v, hint }: { k: string; v: string; hint?: string }) {
   return (
     <View style={s.row} accessible accessibilityLabel={`${k}: ${v}${hint ? `, ${hint}` : ''}`}>
-      <Text style={s.muted}>{k}</Text>
+      <Text style={[s.muted, { flexShrink: 1 }]}>{k}</Text>
       <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>
         <Text style={[s.text, { fontFamily: F[600], color: colors.text, textAlign: 'right' }]}>{v}</Text>
-        {hint ? <Text style={s.small}>{hint}</Text> : null}
+        {hint ? <Text style={[s.small, { textAlign: 'right' }]}>{hint}</Text> : null}
       </View>
     </View>
   )
@@ -238,7 +246,7 @@ export function Spoiler({
         hitSlop={8}
         style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}
       >
-        <Text style={{ color: colors.text2, fontFamily: F[600], fontSize: 15 }}>{title}</Text>
+        <Text style={{ color: colors.text2, fontFamily: F[600], fontSize: 15, flexShrink: 1 }}>{title}</Text>
         <Text style={{ color: colors.muted, fontFamily: F[600], fontSize: 15 }}>{open ? 'Hide ▴' : 'Show ▾'}</Text>
       </Pressable>
       {open ? <View style={{ gap: 10 }}>{children}</View> : null}

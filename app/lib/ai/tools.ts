@@ -40,7 +40,7 @@ export const TOOL_DEFS = [
     function: {
       name: 'find_pools',
       description:
-        'Find Orca pools for a token symbol or mint (CoinGecko), with TVL, volume, fee APR and guard verdict.',
+        'Use token "featured" for the four pools on Home, or a token symbol or mint for other Orca pools (CoinGecko), with TVL, volume, fee APR and guard verdict.',
       parameters: obj({ token: { type: 'string' }, sort: { type: 'string', enum: ['volume', 'tvl', 'feeApr'] } }, [
         'token',
       ]),
@@ -121,11 +121,15 @@ Rules:
 - Fee APR is not profit. When you talk about fees, also say what happens if price leaves the range: below the range the position is 100 % the first token, above it 100 % the second token, and it earns no fees.
 - Estimates (fees, days in range, backtest) are estimates; say so.
 - You cannot build, sign or send transactions. To suggest an action, call propose_action; the user reviews and signs it in their wallet.
+- Lead with the dollar outcome. Use short plain-text paragraphs without markdown tables or headings. For comparisons call find_pools with token "featured" first. For one pool use get_pool and plan_range before quoting its range income. Whole pool daily fees for a sample deposit are deposit × feeAprPct / 36500. Name the 24h window and distinguish this from range fees.
+- Explain the downside with a concrete price scenario when available, then give one next step. USDC-only entry swaps part into the other asset and requires SOL for network costs. Mention issuer risk for xStocks.
+- Current value already includes unclaimed fees. Never add them twice. openingDeposit is the initial on-chain liquidity in token units. usdAtPlan uses local plan prices and is approximate. Missing deposit or claim history means total profit is unknown.
 - Be concise. Answer in the user's language.`
 
 export interface ToolContext {
   api: Api
   owner?: string
+  openingFor?: (p: import('../types').PositionView) => Promise<import('../opening').Opening | null>
   getTransaction?: (signature: string) => Promise<unknown>
 }
 
@@ -166,13 +170,31 @@ export async function runTool(
               pool: r.pool,
               market: r.market,
               guard: r.guard.verdict,
-              guardNotes: r.guard.checks.filter((c) => c.level !== 'pass').map((c) => c.text),
+              guardNotes: [...r.guard.checks, ...(r.guard.tokens ?? []).flatMap((t) => t.checks)]
+                .filter((c) => c.level !== 'pass')
+                .map((c) => c.text),
             },
             r.sources,
           ),
         }
       }
       case 'find_pools': {
+        if (String(args.token).trim().toLowerCase() === 'featured') {
+          const feed = await ctx.api.featured()
+          return {
+            content: result(
+              feed.pools.map((p) => ({
+                pool: p.address,
+                pair: p.name,
+                feeAprPct: p.feeAprPct,
+                volume24hUsd: p.volume24hUsd,
+                tvlUsd: p.tvlUsd,
+                guard: p.guard,
+              })),
+              feed.sources,
+            ),
+          }
+        }
         const r = await ctx.api.findPools(String(args.token), args.sort)
         return { content: result(r.pools.slice(0, 8), r.sources) }
       }
@@ -218,19 +240,22 @@ export async function runTool(
         const r = await ctx.api.positions(ctx.owner)
         return {
           content: result(
-            r.positions.map((p) => ({
-              positionMint: p.positionMint,
-              pool: p.pool,
-              label: p.label,
-              status: p.status,
-              price: p.price,
-              lowerPrice: p.lowerPrice,
-              upperPrice: p.upperPrice,
-              toLowerPct: p.edge.toLowerPct,
-              toUpperPct: p.edge.toUpperPct,
-              valueUsd: p.valueUsd,
-              unclaimedFeesUsd: p.fees.valueUsd,
-            })),
+            await Promise.all(
+              r.positions.map(async (p, i) => ({
+                openingDeposit: i < 3 && ctx.openingFor ? await ctx.openingFor(p).catch(() => null) : null,
+                positionMint: p.positionMint,
+                pool: p.pool,
+                label: p.label,
+                status: p.status,
+                price: p.price,
+                lowerPrice: p.lowerPrice,
+                upperPrice: p.upperPrice,
+                toLowerPct: p.edge.toLowerPct,
+                toUpperPct: p.edge.toUpperPct,
+                valueUsd: p.valueUsd,
+                unclaimedFeesUsd: p.fees.valueUsd,
+              })),
+            ),
             r.sources,
           ),
         }
@@ -240,7 +265,11 @@ export async function runTool(
         const r = await ctx.api.positions(ctx.owner)
         const p = r.positions.find((x) => x.positionMint === args.positionMint)
         if (!p) return { content: failure('position not in this wallet') }
-        const pool = await ctx.api.pool(p.pool)
+        const [pool, insight, opening] = await Promise.all([
+          ctx.api.pool(p.pool),
+          ctx.api.insight?.(ctx.owner, p.positionMint).catch(() => null),
+          ctx.openingFor?.(p).catch(() => null),
+        ])
         return {
           content: result(
             {
@@ -252,11 +281,15 @@ export async function runTool(
                 upperPrice: p.upperPrice,
                 edge: p.edge,
                 riskLine: p.riskLine,
+                openingDeposit: opening ?? null,
+                currentValueIncludingFeesUsd: p.valueUsd,
+                unclaimedFeesUsd: p.fees.valueUsd,
+                modeledRangeHealth: insight?.health ?? null,
               },
               priceChangePct: pool.market?.priceChangePct ?? null,
               volume24hUsd: pool.market?.volume24hUsd ?? null,
             },
-            [...r.sources, ...pool.sources],
+            [...r.sources, ...pool.sources, ...(insight?.sources ?? [])],
           ),
         }
       }

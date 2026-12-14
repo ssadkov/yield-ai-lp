@@ -73,8 +73,8 @@ export function getTransaction(signature: string, f?: FetchFn) {
 export async function readAccounts(
   addrs: string[],
   f?: FetchFn,
-): Promise<Array<{ owner: string; data: Uint8Array } | null>> {
-  const r = await rpc<{ value: Array<{ owner: string; data: [string, string] } | null> }>(
+): Promise<({ owner: string; data: Uint8Array } | null)[]> {
+  const r = await rpc<{ value: ({ owner: string; data: [string, string] } | null)[] }>(
     'getMultipleAccounts',
     [addrs, { encoding: 'base64', commitment: 'confirmed' }],
     undefined,
@@ -83,4 +83,15 @@ export async function readAccounts(
   return r.value.map((v) =>
     v ? { owner: v.owner, data: Uint8Array.from(atob(v.data[0]), (c) => c.charCodeAt(0)) } : null,
   )
+}
+
+/** Only the mint's initial transaction can establish opening quantities. */
+export async function mintOrigin(mint: string) {
+  const rows = await rpc<{ signature: string; err: unknown }[]>('getSignaturesForAddress', [
+    mint,
+    { commitment: 'confirmed', limit: 20 },
+  ])
+  // A truncated history cannot prove which transaction came first.
+  if (!rows.length || rows.length >= 20) return null
+  return rows.reverse().find((row) => row.err === null)?.signature ?? null
 }

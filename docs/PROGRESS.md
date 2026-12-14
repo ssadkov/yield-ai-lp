@@ -329,3 +329,31 @@ verified in RN, a balance check before `/tx/open`, an app-side fuzz of the revie
 - Correction to the 2026-12-05 entry: Wallet is 1.23.0 and Seed Vault is 1.1.2. Android exit
   history confirms repeated Seed Vault crashes on 2026-12-06. The Argon2 detail comes from
   the prior log. No fresh Seed Vault signature attempted. Keep the working wallet for the demo.
+
+## 2026-12-14 10:08 UTC — Yield-first UI overhaul, GLDx/USDC featured pool, opening deposit tracking
+
+- Rebuilt the mobile flow around yield, price risk, and USDC-only entry (`app/app/index.tsx`,
+  `app/app/pool/[address].tsx`, `app/app/plan/[address].tsx`, `app/app/position/[mint].tsx`,
+  `app/app/positions.tsx`, `app/app/alerts.tsx`, `app/app/about.tsx`, `app/app/pools.tsx`,
+  `app/app/review.tsx`): moved wallet status/actions into a top-right pill + modal sheet, kept
+  all 4 featured pools visible on Home with `$100` / `$1k` / `$10k` fee previews and 7-day
+  realized volatility badges (`Lower / Medium / High price risk`, `app/components/price-risk.tsx`),
+  and surfaced wallet balances/shortfalls directly in the deposit planner.
+- Replaced `syrupUSDC/USDC` with `GLDx/USDC` (`5tGLudhm9pHtqbtfymvdarbD59AyMyYimXXwbFfzETV9`,
+  Gold xStock) in `packages/core/src/config.ts` `FEATURED_POOLS`, with a client-side fallback
+  (`app/lib/opportunities.ts` `currentSelection`) pinned to the exact pool address until `server/`
+  is redeployed to Vercel Production.
+- Fixed the AI advisor screen (`app/app/assistant.tsx`): added a high-contrast `Your question`
+  composer, adjusted padding for the Android soft keyboard so input + `Send` remain visible, and
+  taught `find_pools` (`app/lib/ai/tools.ts`) to accept `"featured"`.
+- Added on-chain opening deposit tracking (`app/lib/opening.ts`, `app/lib/read-opening.ts`,
+  `app/lib/rpc.ts`, `app/app/review.tsx`): saves plan-time token prices in the local journal on
+  open and reads confirmed `increase_liquidity` transfers (supporting single-sided deposits and
+  excluding pre-deposit swaps) to display `Opening deposit` vs current liquidity and unclaimed fees.
+- Seeker status: on Android profile 12, Seeker Wallet (`GnPD…GY3K`, holding Seeker Genesis
+  `#85450`) signed and connected cleanly; reloaded the updated dev bundle on Seeker via Metro
+  (`localhost:8085`, `adb reverse`) and verified Home renders `GnPD…GY3K` and all 4 pools
+  including `GLDx / USDC` with live data.
+- Verified: `app` 19 test files / 103 tests passed, `packages/core` 5 files / 49 tests passed,
+  `server` 11 files / 78 tests passed (2 optional RPC/fixture tests skipped), `tsc --noEmit` and
+  changed-file ESLint/Prettier clean.
