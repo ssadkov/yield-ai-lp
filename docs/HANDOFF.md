@@ -86,8 +86,8 @@ Debug and release are signed with different keys: switching needs an uninstall (
    (`store-icon-512.png`) and 4 screenshots (`docs/screenshots/`) ready; banner (`1200×600`) and
    listing text (`docs/DAPP_STORE.md` open items).
 7. **Submission:** screenshots added to README; `fixtures/rebalance-close-live.json` anonymised;
-   GitHub Release `v1.0.0` with APK published on `main`. Remaining: attach final voiced demo video
-   link to README/submission and flip `ssadkov/yield-ai-lp` visibility to public when ready.
+   GitHub Release `v1.0.0` with APK published on `main`; voiced demo video uploaded
+   (`https://youtu.be/59i2aueMK8A`) and linked in README; `ssadkov/yield-ai-lp` is public.
 
 ## Dev setup gotchas
 

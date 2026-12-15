@@ -11,6 +11,7 @@ Built for the Long Tail hackathon (CoinGecko API × Superteam), Seeker Mobile Ap
 **Status: live on Solana mainnet** (`https://yield-ai-lp.vercel.app`). See [docs/SPEC.md](docs/SPEC.md),
 [docs/TASKS.md](docs/TASKS.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
 
+- Demo video: [Live Mainnet Demo on YouTube (2:50)](https://youtu.be/59i2aueMK8A).
 - APK: [Release v1.0.0 (`app-release.apk`)](https://github.com/ssadkov/yield-ai-lp/releases/tag/v1.0.0) (signed Seeker release build, cert SHA-256 `3E:B1:90:58:32:D2:BD:83:C7:C0:3A:19:83:4E:1B:A9:A3:C4:F5:1A:A8:72:94:CC:3D:AD:7D:35:7D:39:DE:19`).
 - Demo script: [docs/DEMO.md](docs/DEMO.md).
 
