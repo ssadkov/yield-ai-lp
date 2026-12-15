@@ -35,19 +35,20 @@ now serves all four pools including `GLDx/USDC` directly (verified live).
 **App** (`app/`, Expo SDK 58) — updated 2026-12-14 with the yield-first UI overhaul across all
 screens (Home, Pool overview, Plan deposit, AI advisor + Android keyboard fix, Position detail with
 on-chain `Opening deposit` tracking, Positions, Alerts, About, All pools, Review result).
-- Checked live on Seeker (dev build on profile 12, wallet `GnPD…GY3K` with Genesis `#85450`):
-  Home (4 pools incl. `GLDx / USDC`, `$100/$1k/$10k` toggle, wallet modal sheet), Pool overview,
-  Plan deposit, AI advisor (Standard + NEAR Private with attestation, composer above keyboard),
-  Positions (empty state), Alerts, About, All pools.
-- Earlier live on-chain tx tests (pre-restyle UI, via Jupiter): open, rebalance (`58nH7Q7q…`), and
+- Checked live on Seeker against production (`GnPD…GY3K` with Genesis `#85450`):
+  Home (4 pools incl. `GLDx / USDC`, `$100/$1k/$10k` toggle, idle USDC advisor card, wallet modal
+  sheet), All pools (`Top` / `Trending`), Pool overview (`GLDx / USDC` Analyst checks), Plan deposit,
+  Review & sign, atomic 1-tx `USDC only` open (`$20` `GLDx / USDC` via Seed Vault fingerprint),
+  Position detail (`$19.84`, `Opening deposit ≈ $19.89`, `Why did it move?`), AI advisor (Private
+  by default with NEAR attestation, Markdown formatting, `Review close` action card), Home with live
+  position (`Claim` / `Manage`).
+- Earlier live on-chain tx tests (pre-restyle UI, via Jupiter): rebalance (`58nH7Q7q…`), and
   claim (`3T54TRDb…`, 2026-12-10 21:00:03 UTC: 0.0605 USDC + 0.00000125 cbBTC; no Yield AI fee
   because local server had no `FEE_RECIPIENT` and 10 % share was < `MIN_FEE_USD = 0.01`).
-- Not tested live on the **new UI** yet: live open → open Position detail (with `Opening deposit`)
-  → review → claim result screen (with a real ≥ $0.01 Yield AI fee against production) →
-  rebalance sheet → close → home advisor suggestion card on a live position.
-- Tests (2026-12-14): app 103/103 (`cd app && npx vitest run`), core 49/49, server 78/78 (2
-  optional fixture tests skipped), `tsc --noEmit` clean, changed-file ESLint clean. (One old lint
-  issue in untouched `components/notification-router.tsx` remains.)
+- Not tested live yet: claim result screen with a real ≥ $0.01 Yield AI fee against production,
+  rebalance sheet on the new UI, close tx completion, and push alerts (Upstash/Firebase unset).
+- Tests (2026-12-15): app 103/103 (`cd app && npx vitest run`), core 49/49, server 78/78 (2
+  optional fixture tests skipped), `tsc --noEmit` clean.
 
 **Release signing** — keystore at `~/.yieldai-keys/yield-ai-lp-release.jks` + `.properties`
 (owner's PC only), applied by `app/plugins/with-release-signing.js`. Cert SHA-256
@@ -56,10 +57,8 @@ Release build steps: `docs/TEST_APK.md` §B (~21 min, `NODE_ENV=production`, two
 
 ## ⚠ Before any release build
 
-`app/.env.local` currently points at the **local** server (`http://localhost:3750`) for dev.
-The production copy is `app/.env.local.prod` (both git-ignored). Restore it first:
-`Copy-Item app/.env.local.prod app/.env.local -Force`, then verify the bundle contains
-`yield-ai-lp.vercel.app` and `4HfK…` and not `localhost:3750` (see TEST_APK.md).
+`app/.env.local` currently holds the **production** copy (`app/.env.local.prod`) used for `v1.0.0`.
+For local dev against `http://localhost:3750`, override `EXPO_PUBLIC_API_BASE` or restore local env.
 Debug and release are signed with different keys: switching needs an uninstall (loses app data).
 
 ## Next steps, in order
@@ -80,13 +79,15 @@ Debug and release are signed with different keys: switching needs an uninstall (
    `UPSTASH_REDIS_REST_*`; a fallback to `KV_REST_API_*` was proposed, not written); Expo
    `eas-cli login` + `eas init`; Firebase `google-services.json` + FCM V1 key uploaded by the owner.
    Without Upstash, subscriptions and AI credits live in function memory and are lost.
-5. **Release APK:** restore prod env (above), build, verify signer + bundle, install, smoke test.
-6. **Store/submission assets:** `assetlinks.json` on yieldai.app with the SHA-256 above; icon,
-   banner, ≥ 4 screenshots (new design), listing text (`docs/DAPP_STORE.md` open items).
-7. **Submission:** README screenshots, ≤ 3 min video (`docs/DEMO.md`, update it to the new
-   flow: home → pool → plan → sign → position → claim/rebalance → AI), anonymise the wallet in
-   `fixtures/rebalance-close-live.json`, make the repo public, GitHub release with the APK, submit
-   before 2026-12-15 23:59 UTC.
+5. **Release APK:** built and verified (`v1.0.0`, cert SHA-256 `3E:B1:90:58…DE:19`, production API
+   `https://yield-ai-lp.vercel.app`, fee recipient `4HfK…2E4B`, NEAR verifier packaged). Install
+   and smoke test after finishing demo recording (debug and release keys differ).
+6. **Store/submission assets:** `assetlinks.json` on yieldai.app with the SHA-256 above; icon
+   (`store-icon-512.png`) and 4 screenshots (`docs/screenshots/`) ready; banner (`1200×600`) and
+   listing text (`docs/DAPP_STORE.md` open items).
+7. **Submission:** screenshots added to README; `fixtures/rebalance-close-live.json` anonymised;
+   GitHub Release `v1.0.0` with APK published on `main`. Remaining: attach final voiced demo video
+   link to README/submission and flip `ssadkov/yield-ai-lp` visibility to public when ready.
 
 ## Dev setup gotchas
 

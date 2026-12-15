@@ -1,17 +1,18 @@
 # Yield AI LP
 
-A Seeker app for any Orca Whirlpool liquidity position (demo: cbBTC/USDC): plan a range from real volatility, open it
-from your phone's wallet, get a push before price leaves the range, and rebalance in one tap.
+A Seeker app for any Orca Whirlpool liquidity position (`cbBTC/USDC`, `SOL/USDC`, `GLDx/USDC`, `NVDAx/USDC`,
+or any long-tail Orca pool): plan a range from real volatility, open with **USDC only** from your phone's
+wallet, get alerts before price leaves the range, and ask a hardware-verified **Private AI advisor**.
 Market data by [CoinGecko API](https://www.coingecko.com/en/api). Non-custodial: positions stay in
 your wallet, the server only builds unsigned transactions.
 
 Built for the Long Tail hackathon (CoinGecko API × Superteam), Seeker Mobile Apps track.
 
-**Status: in development (started 2026-12-05).** See [docs/SPEC.md](docs/SPEC.md),
+**Status: live on Solana mainnet** (`https://yield-ai-lp.vercel.app`). See [docs/SPEC.md](docs/SPEC.md),
 [docs/TASKS.md](docs/TASKS.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
 
-- APK: _not built yet — will be linked from a GitHub release._
-- Demo video: _to be recorded — script in [docs/DEMO.md](docs/DEMO.md)._
+- APK: [Release v1.0.0 (`app-release.apk`)](https://github.com/ssadkov/yield-ai-lp/releases/tag/v1.0.0) (signed Seeker release build, cert SHA-256 `3E:B1:90:58:32:D2:BD:83:C7:C0:3A:19:83:4E:1B:A9:A3:C4:F5:1A:A8:72:94:CC:3D:AD:7D:35:7D:39:DE:19`).
+- Demo script: [docs/DEMO.md](docs/DEMO.md).
 
 ## Layout
 
@@ -24,8 +25,9 @@ Built for the Long Tail hackathon (CoinGecko API × Superteam), Seeker Mobile Ap
 
 ## What it does
 
-1. **Find a pool.** Search any token; the finder lists Orca Whirlpools from CoinGecko with TVL, 24h
-   volume, fee APR and a pool-guard verdict. cbBTC/USDC is pinned as the default.
+1. **Compare & find pools.** Compare **cbBTC/USDC**, **SOL/USDC**, **GLDx/USDC** (Gold xStock) and
+   **NVDAx/USDC** on Home with `$100` / `$1k` / `$10k` fee previews and 7-day price risk before connecting,
+   or search any token via CoinGecko (`Top` / `Trending`).
 2. **Check it.** Token safety (mint/freeze authority, Token-2022 transfer fee or hook, holder
    concentration, GeckoTerminal trust score) and the pool guard (Whirlpool program owner, TVL and
    volume minimums, pool age).
@@ -143,8 +145,9 @@ Phone testing (USB dev build, local test APK, EAS profiles in [app/eas.json](app
 
 ## Screenshots
 
-_To add (2–4):_ pool finder · plan with range band and scenarios · review & sign with the check ·
-position with the rebalance sheet opened from a push.
+| Home (`$100 / $1k / $10k` & Advisor) | Pool Overview (`GLDx / USDC`) | Live Position (`Opening deposit`) | Private AI Advisor (NEAR TEE) |
+| :---: | :---: | :---: | :---: |
+| ![Home](docs/screenshots/01-home.png) | ![GLDx Pool](docs/screenshots/02-pool-gldx.png) | ![Live Position](docs/screenshots/03-position-live.png) | ![Private AI](docs/screenshots/04-private-ai.png) |
 
 ## What was built from 1 Dec
 

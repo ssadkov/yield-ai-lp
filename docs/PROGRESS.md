@@ -361,3 +361,24 @@ verified in RN, a balance check before `/tx/open`, an app-side fuzz of the revie
   `dpl_RU4pdrCgYxoMvfUCWrLPpsLtG8Jg`): verified `/api/v1/health` (`fee.active: true`, 1000 bps)
   and `/api/v1/pools/featured` serving `cbBTC/USDC`, `SOL/USDC`, `GLDx/USDC`, `NVDAx/USDC`
   directly without `syrupUSDC`, and pushed `night/2026-12-05`.
+
+## 2026-12-15 19:28 UTC — Release APK, Markdown & Private default AI, classic icons, GitHub prep
+
+- AI advisor (`app/components/markdown-text.tsx`, `app/app/assistant.tsx`): added clean Markdown
+  rendering (bold, headings, bullets, ordered lists, inline code), switched default mode to
+  `Private`, and placed `Private` / `Standard` mode buttons side-by-side (`84c8b8a`).
+- App icons (`app/assets/images/`, `app/app.json`): exported classic Yield AI logo across all Expo
+  icon sizes plus `store-icon-512.png` on `#FFFFFF`.
+- Live Seeker demo run against production (`GnPD…GY3K`): opened `$20` `GLDx / USDC` position with
+  atomic swap + open in 1 tx via Seed Vault fingerprint, verified live `Opening deposit`
+  (`0.02918 GLDx + 9.9281 USDC ≈ $19.89`), verified `Private · Model attestation verified`
+  Markdown answer + `Review close` action card + `Why did it move?` (`$28,891` trade).
+- Extracted 4 UI screenshots into `docs/screenshots/`, updated `docs/DEMO.md` and `README.md`, and
+  anonymised `fixtures/rebalance-close-live.json`.
+- Built signed Android release APK (`arm64-v8a`, `x86_64`, `85,629,256` bytes) with
+  `app/.env.local.prod` (`https://yield-ai-lp.vercel.app`): verified signer SHA-256
+  `3eb1905832d2bd83c7c03a19834e1ba9a3c4f51aa87294cc3dad7d357d39de19`, `yield-ai-lp.vercel.app`,
+  `4HfK…2E4B`, no `localhost:3750`, no CoinGecko key, and NEAR verifier HTML (`res/z7.html`).
+- Verified: `app` 19 files / 103 tests passed, `packages/core` 5 files / 49 tests passed,
+  `server` 11 files / 78 tests passed (2 skipped). Fast-forwarded `main` and published GitHub
+  Release `v1.0.0`.

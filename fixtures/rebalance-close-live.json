@@ -1,6 +1,6 @@
 {
- "note": "Rebalance close, mainnet 2026-12-08 19:43:17 UTC, owner BUpk…NdDn (public chain data). wire = the signed bytes the app sent; innerInstructions from getTransaction jsonParsed.",
- "txId": "3TEMtKiVMLNbM5hiKVaynodgwYBwBoZpyqG9NE7LKjFaWmtPECL3XirKAzdNWbSR63w9sKQ8grd23EDK5uDmotiU",
+ "note": "Rebalance close, mainnet 2026-12-08 19:43:17 UTC, anonymised owner (public chain data). wire = the signed bytes the app sent; innerInstructions from getTransaction jsonParsed.",
+ "txId": "REDACTED_MAINNET_REBALANCE_CLOSE_TX_ID",
  "wireBase64": "AXqnb+7/kSHyaUNBqalu0Diu5IfxdtIrtUPTJg8kXVus+i7M2rBKpHGmzz9WALVglsQ2YFAGv0YHnQMEDjzXSgGAAQAHEpu1ir3ZiP0OBxShpoq1xPcM5vO4g2kfE0bJ7kQ5cfadRBDzwYdmRJRUSr6cT+zKSY4yt6cO+kNSgc7Cpbcox4RSssKygdHW82eyhSqMly2eJkr5LO2Edin2H1Ixipq/7lnSQRHuwq0Q+AgN2QlD2/cjDUlFc1JlUSTTG3PlbcsnpS5qC6cBfWbmcAcQH4t3R2eRqsPpnxYfOIspcBr/KMelpBU+y7PnlioYOXbEG5uxHQjLEeUcy9WSXAr1q2I0fr0pYTSoy7EaiVn2n8ioznnCTye4uNlnc8FlDFniRCkVyZgOlSQXTneoSMOIBuTRFOiF32sMAVAFuECB+S7kkA7XoDTI2pbpIBzATs3Y69/IIzEehgrFOW12VzOesgxuq+JWjUSi5OhcmYR7kApNDosD/PqAGg+StwAew0x/S5RY+9w3tx0ihKM3ODNUgiQ2nFaA4z17dbDR2Sfmgx97hxIJHnPRelUm1Ejlia6lr+fCLNYcW2aoakJ6smIwlRTlXAMGRm/lIRcy/+ytunLDm+e8jOW7xfcSayxDmzpAAAAAxvp6877brTo9ZfNqq8l0MbG75MLS9uDkfKYCA0UvXWEFSlNamSkhBk0k6HFg2jh8fDW13bySu4HkH6hAQQVEjQbd9uHXZaGT2cvhRs7reawctIXtX1s3kTqM9YV+/wCpBt324e51j94YQl285GzN2rYa/E2DuQ0n/r35KNihi/wOA2hfjpCQU+RYEhxm9adq7cdwaqEcgviqlSqPK3h5qUtLdcJinqi2+Ulr9JOXzVcmHxVPZScYdiWVduCeu1ZJBQwABQKAGgYADAAJAyBOAAAAAAAAEQ8KDw8OAAkECw0DAggBBwUpOn+8Pk9SxGBDuXwAAAAAAAAAAAAAAAAAAhAAAAAAAAD6tPwAAAAAAAARDQoACQQLDQMIAgEPDw4Jz3Vfv+W04g8AEQYAAAkGBBAIAbaHO5sZY98A",
  "innerInstructions": [
   {
@@ -100,7 +100,7 @@
      "parsed": {
       "info": {
        "account": "C7oKWX9Rf3znf6Ff3T39P1dKWoHbnYryqEhB85JbU96E",
-       "authority": "BUpkVGVx2Ud9yawcyeKbmGCZV4CZiB6gVU9wU9uwNdDn",
+       "authority": "11111111111111111111111111111111",
        "mint": "DjQemyq5EpDVwA1uChuZseFNZ4Tp5RQbAomCrCT4yUkU",
        "tokenAmount": {
         "amount": "1",
@@ -119,8 +119,8 @@
      "parsed": {
       "info": {
        "account": "C7oKWX9Rf3znf6Ff3T39P1dKWoHbnYryqEhB85JbU96E",
-       "destination": "BUpkVGVx2Ud9yawcyeKbmGCZV4CZiB6gVU9wU9uwNdDn",
-       "owner": "BUpkVGVx2Ud9yawcyeKbmGCZV4CZiB6gVU9wU9uwNdDn"
+       "destination": "11111111111111111111111111111111",
+       "owner": "11111111111111111111111111111111"
       },
       "type": "closeAccount"
      },
@@ -132,7 +132,7 @@
      "parsed": {
       "info": {
        "account": "DjQemyq5EpDVwA1uChuZseFNZ4Tp5RQbAomCrCT4yUkU",
-       "destination": "BUpkVGVx2Ud9yawcyeKbmGCZV4CZiB6gVU9wU9uwNdDn",
+       "destination": "11111111111111111111111111111111",
        "owner": "GEXgpd3TLskTzFR77kw891aVbPedzQPoaEvE7aNAopGw"
       },
       "type": "closeAccount"
