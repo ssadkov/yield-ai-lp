@@ -39,29 +39,39 @@ it.each([
     { position: 'position-mint' },
     'Explain the deposit, value, unclaimed fees and range risk for my position position-mint. What should I watch next?',
   ],
-] as const)('keeps the Ask AI draft through sign-in until Send is pressed', async (params, draft) => {
-  route.params = params
-  const screen = await render(<Assistant />)
-  expect(await screen.findByDisplayValue(draft)).toBeTruthy()
-  await fireEvent.press(screen.getByText('Sign in with wallet'))
-  expect(await screen.findByText('Start a private chat')).toBeTruthy()
-  expect(screen.getByDisplayValue(draft)).toBeTruthy()
-  expect(chat).not.toHaveBeenCalled()
-  await fireEvent.press(screen.getByText('Explain my earnings'))
-  expect(
-    screen.getByDisplayValue(
-      'Summarize my positions. Separate opening deposits, current value, unclaimed fees and the risks to future fees.',
-    ),
-  ).toBeTruthy()
-  expect(chat).not.toHaveBeenCalled()
-  chat.mockResolvedValueOnce({ message: { role: 'assistant', content: 'Test reply' } })
-  await fireEvent.press(screen.getByRole('button', { name: 'Send question' }))
-  expect(await screen.findByText('Test reply')).toBeTruthy()
-})
+] as const)(
+  'keeps the Ask AI draft through sign-in until Send is pressed and renders markdown',
+  async (params, draft) => {
+    route.params = params
+    await AsyncStorage.setItem('ylp:ai:mode', 'standard')
+    const screen = await render(<Assistant />)
+    expect(await screen.findByDisplayValue(draft)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Private' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Standard' })).toBeTruthy()
+    await fireEvent.press(screen.getByText('Sign in with wallet'))
+    expect(await screen.findByText(/Free requests left:/)).toBeTruthy()
+    expect(screen.getByDisplayValue(draft)).toBeTruthy()
+    expect(chat).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByText('Explain my earnings'))
+    expect(
+      screen.getByDisplayValue(
+        'Summarize my positions. Separate opening deposits, current value, unclaimed fees and the risks to future fees.',
+      ),
+    ).toBeTruthy()
+    expect(chat).not.toHaveBeenCalled()
+    chat.mockResolvedValueOnce({
+      message: { role: 'assistant', content: '**Bottom line:** **$1.52/day**\n\n- Whole pool: 0.04%' },
+    })
+    await fireEvent.press(screen.getByRole('button', { name: 'Send question' }))
+    expect(await screen.findByText(/Bottom line:/)).toBeTruthy()
+    expect(screen.getByText(/\$1\.52\/day/)).toBeTruthy()
+    expect(screen.getByText(/Whole pool: 0\.04%/)).toBeTruthy()
+    expect(screen.queryByText(/\*\*/)).toBeNull()
+  },
+)
 
-it('requires fresh attestation and never sends a private draft through standard chat', async () => {
+it('defaults to private mode, requires fresh attestation and never sends a private draft through standard chat', async () => {
   route.params = { prompt: 'Private question' }
-  await AsyncStorage.setItem('ylp:ai:mode', 'private')
   const screen = await render(<Assistant />)
   await fireEvent.press(await screen.findByText('Sign in with wallet'))
   expect(await screen.findByText(/Verifying the NEAR model/)).toBeTruthy()
@@ -72,10 +82,9 @@ it('requires fresh attestation and never sends a private draft through standard 
 
 it('keeps a private draft out of standard chat when switching modes', async () => {
   route.params = {}
-  await AsyncStorage.setItem('ylp:ai:mode', 'private')
   const screen = await render(<Assistant />)
   await fireEvent.changeText(await screen.findByLabelText('Message to the assistant'), 'Local private draft')
-  await fireEvent.press(screen.getByText('Start a standard chat'))
+  await fireEvent.press(screen.getByRole('button', { name: 'Standard' }))
   expect(screen.queryByDisplayValue('Local private draft')).toBeNull()
   expect(chat).not.toHaveBeenCalled()
 })

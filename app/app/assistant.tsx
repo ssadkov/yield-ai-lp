@@ -4,7 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams } from 'expo-router'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
-import { Button, Card, Chip, ErrorBox, Loading, Pill, Spoiler } from '@/components/ui'
+import { Button, Card, ErrorBox, Loading, Pill, Spoiler } from '@/components/ui'
+import { MarkdownText } from '@/components/markdown-text'
 import { colors, F, s } from '@/constants/theme'
 import { AppConfig } from '@/constants/app-config'
 import { api } from '@/lib/api'
@@ -78,7 +79,7 @@ export default function Assistant() {
     let active = true
     AsyncStorage.getItem('ylp:ai:mode')
       .then((v) => {
-        if (active) setMode(v === 'private' ? 'private' : 'standard')
+        if (active) setMode(v === 'standard' ? 'standard' : 'private')
       })
       .catch(() => {
         if (active) setMode('private')
@@ -288,27 +289,66 @@ function Conversation({
           }}
         >
           <View style={{ alignItems: 'flex-start', gap: 8 }}>
-            <Pill
-              text={
-                mode === 'standard'
-                  ? 'Standard chat'
-                  : verified
-                    ? 'Private · Model attestation verified'
-                    : 'Private mode'
-              }
-              tone={verified ? 'gain' : 'neutral'}
-            />
+            <View style={[s.row, { width: '100%', flexWrap: 'wrap', gap: 8 }]}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  backgroundColor: colors.card,
+                  borderRadius: 12,
+                  padding: 3,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                }}
+              >
+                {(['private', 'standard'] as const).map((m) => {
+                  const active = mode === m
+                  const label = m === 'private' ? 'Private' : 'Standard'
+                  return (
+                    <Pressable
+                      key={m}
+                      accessibilityRole="button"
+                      accessibilityLabel={label}
+                      accessibilityState={{ selected: active, disabled: busy }}
+                      disabled={busy}
+                      onPress={() => {
+                        if (!active && !busy) onSwitch(m)
+                      }}
+                      style={{
+                        paddingHorizontal: 14,
+                        paddingVertical: 7,
+                        borderRadius: 9,
+                        backgroundColor: active ? colors.navy : 'transparent',
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontFamily: active ? F[700] : F[600],
+                          fontSize: 13,
+                          color: active ? '#FFFFFF' : colors.navy,
+                        }}
+                      >
+                        {label}
+                      </Text>
+                    </Pressable>
+                  )
+                })}
+              </View>
+              <Pill
+                text={
+                  mode === 'standard'
+                    ? 'Standard chat'
+                    : verified
+                      ? 'Private · Model attestation verified'
+                      : 'Private · Verifying…'
+                }
+                tone={mode === 'private' && verified ? 'gain' : 'neutral'}
+              />
+            </View>
             <Text style={s.small}>
               {mode === 'standard'
                 ? 'Yield AI and the provider can read this chat.'
                 : 'Messages are encrypted for the verified NEAR model. Yield AI sees sign-in and position lookups.'}
             </Text>
-            {!busy && (status?.provider.kind === 'near' || mode === 'private') ? (
-              <Chip
-                label={mode === 'private' ? 'Start a standard chat' : 'Start a private chat'}
-                onPress={() => onSwitch(mode === 'private' ? 'standard' : 'private')}
-              />
-            ) : null}
           </View>
           {mode === 'private' &&
             status?.provider.configured &&
@@ -380,11 +420,15 @@ function Conversation({
                 ]}
               >
                 {m.role === 'assistant' ? (
-                  <Text style={{ color: colors.accent, fontFamily: F[700], fontSize: 14 }}>Yield AI</Text>
-                ) : null}
-                <Text style={[s.text, { color: colors.text, lineHeight: 25 }]} selectable>
-                  {m.text}
-                </Text>
+                  <>
+                    <Text style={{ color: colors.accent, fontFamily: F[700], fontSize: 14 }}>Yield AI</Text>
+                    <MarkdownText text={m.text} />
+                  </>
+                ) : (
+                  <Text style={[s.text, { color: colors.text, lineHeight: 24 }]} selectable>
+                    {m.text}
+                  </Text>
+                )}
                 {m.tools?.length ? (
                   <Spoiler title="Data used">
                     <Text style={s.small}>
